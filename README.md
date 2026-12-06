@@ -1,4 +1,4 @@
-Pocket ESP32 Tool v1.5 – Final Real
+Pocket ESP32 Tool v1.5 – Final Real NÃO COMPILA, CORRIGIR BUGS ANTES DE TESTAR
 
 Pocket ESP32 Tool é um projeto open-source baseado em ESP32 que reúne diversas ferramentas úteis em um único dispositivo portátil com display OLED, botões físicos, RTC, buzzer, LEDs de status e alimentação por bateria.
 
