@@ -1,172 +1,150 @@
-Pocket ESP32 Tool v1.5 – Final Real NÃO COMPILA, CORRIGIR BUGS ANTES DE TESTAR
+# Pocket ESP32 Tool / ESP32Pocket
 
-Pocket ESP32 Tool é um projeto open-source baseado em ESP32 que reúne diversas ferramentas úteis em um único dispositivo portátil com display OLED, botões físicos, RTC, buzzer, LEDs de status e alimentação por bateria.
+Projeto de firmware portátil baseado em ESP32. Este repositório preserva o histórico do **Pocket ESP32 Tool v1.5** e passa a documentar também a nova geração **ESP32Pocket v2.0** e **ESP32Pocket v2.5 Metro Edition Rev.11**.
 
-O objetivo do projeto é servir como um canivete suíço portátil para ESP32, combinando relógio, utilitários, jogos e monitoramento do sistema em um único firmware.
+> **Importante:** a v1.5 é histórica e está marcada como não compilável. Não a use como base atual. A v2.0 é uma revisão PRE-ALPHA, ainda sem validação final de build/teste físico. A v2.5 Rev.11 foi compilada e testada fisicamente pelo autor na ESP32-S3 N16R8, com resultado positivo.
 
----
+## Versões
 
-🔧 Hardware Utilizado
+| Versão | Plataforma | Estado |
+|---|---|---|
+| Pocket ESP32 Tool v1.5 | ESP32 clássico, OLED SSD1306 | Arquivo histórico; não compila |
+| ESP32Pocket v2.0 | ESP32-S3 N16R8, ST7735 | PRE-ALPHA; revisão estática, requer build e validação |
+| ESP32Pocket v2.5 Metro Rev.11 | ESP32-S3 N16R8, ST7735/LVGL | Build e teste físico confirmados pelo autor |
 
-- ESP32 Dev Module / ESP32 Dev Board
-- Display OLED SSD1306 0.96” 128x64 (I2C)
-- RTC DS3231 (I2C)
-- 6 botões (push buttons)
-- 1 buzzer ou alto-falante ativo 3.3V
-- 3 LEDs
-- 3 resistores para LEDs (220Ω a 1kΩ)
-- 2 resistores de 100kΩ (divisor de tensão da bateria)
-- Bateria Li-Ion / LiPo 3.7V (até 4.2V carregada)
-- Protoboard ou PCB
-- Jumpers / fios
+## Hardware principal (v2.x)
 
----
+- Placa **ESP32-S3 N16R8**: 16 MB flash e 8 MB PSRAM OPI.
+- Display TFT **ST7735 1,8", 128×160**, interface SPI.
+- Amplificador I2S **MAX98357A** e alto-falante compatível.
+- Teclado USB compatível com USB HID Host.
+- LED RGB endereçável WS2812 integrado (GPIO48).
+- Alimentação USB adequada à placa e periféricos.
+- RTC DS3231 para a v2.0; **a Rev.11 não depende de DS3231/RTClib** e usa NTP para relógio/alarmes.
 
-📦 Recursos do Firmware
+### Pinagem documentada
 
-- Menu com destaque invertido
-- Barra superior com status
-- Relógio e data (RTC DS3231)
-- Calendário simples
-- Temperatura do RTC
-- Cronômetro
-- Timer regressivo
-- Monitoramento de bateria (V / % / horas estimadas)
-- Informações do sistema (heap, CPU, WiFi)
-- Jogo Snake completo
-- Configurações de brilho e som (salvas na EEPROM)
-- OTA via WiFi
-- Economia de energia via desligamento do display
-- LEDs com significado por estado
+| Função | GPIO | Observação |
+|---|---:|---|
+| MAX98357A BCLK | 16 | I2S |
+| MAX98357A WS/LRC | 17 | I2S |
+| MAX98357A DIN | 18 | I2S |
+| WS2812 onboard | 48 | RGB |
+| USB HID D− | 19 | USB Host |
+| USB HID D+ | 20 | USB Host |
+| DS3231 SDA | 8 | I2C, v2.0 |
+| DS3231 SCL | 9 | I2C, v2.0 |
+| ST7735 SCK | 12 | SPI, v2.0; validar na placa |
+| ST7735 MOSI/SDA | 11 | SPI, não é SDA I2C |
+| ST7735 CS | 10 | Validar na placa |
+| ST7735 DC/A0 | 7 | Validar na placa |
+| ST7735 RESET | 6 | Validar na placa |
+| ST7735 BL/LED | 5 | PWM proposto/testado para backlight pelo autor |
 
----
+**Atenção à pinagem do TFT:** GPIOs 5, 6, 7, 10, 11 e 12 devem ser conferidos na revisão exata da placa e contra periféricos onboard. O módulo ST7735 descrito usa VCC de **3,3 V**. Não aplique 5 V ao VCC desse módulo. A linha SDA do display é MOSI SPI, não o SDA do RTC. A variante de inicialização (BLACKTAB/GREENTAB/REDTAB) pode depender do módulo.
 
-🔌 Ligações Elétricas (Explicado para Iniciantes)
+### Teclado USB
 
-Display OLED SSD1306 (I2C)
+O teclado deve ser compatível com USB HID Host e com a ligação USB utilizada pelo firmware. Na base v2.0, D−/D+ são GPIO19/20 e a dependência indicada é EspUsbHost 2.11.1, layout PT-BR. Consulte o código e a configuração de cada revisão antes de conectar.
 
-OLED VCC  → 3V3 do ESP32
-OLED GND  → GND do ESP32
-OLED SDA  → GPIO 21
-OLED SCL  → GPIO 22
+## Recursos da v2.0
 
-RTC DS3231 (I2C – compartilha o barramento com o OLED)
+A v2.0 é a migração da base funcional v1.6 para display colorido ST7735:
 
-DS3231 VCC → 3V3
-DS3231 GND → GND
-DS3231 SDA → GPIO 21
-DS3231 SCL → GPIO 22
+- Launcher com aparência de celular, ícones e barra superior com hora e estados Wi-Fi.
+- Display ST7735 128×160 e dois framebuffers RGB565 (40 KiB cada).
+- Relógio, calendário, ajuste de data/hora, cronômetro, timer, Snake e informações do sistema.
+- Ajustes de brilho do backlight, volume, som e timeout de tela.
+- Wi-Fi AP+STA: ponto de acesso local permanece disponível durante conexão STA.
+- Painel web para configurar Wi-Fi, estações de rádio, enviar mensagem à tela, redefinir PIN e OTA.
+- Tela de bloqueio com PIN de 4 a 8 dígitos, hash SHA-256 com salt/iterações, bloqueio automático/manual e espera após tentativas incorretas.
+- Music Studio: piano pelo teclado, timbre chiptune, quatro canais, sequenciador de 16 passos, BPM, gravação e salvamento de padrões.
+- WebRadio: estações de exemplo, URLs personalizadas e favoritos.
+- Áudio pelo MAX98357A usando ESP32-audioI2S; saída mono e compartilhada entre apps.
 
-«É normal o OLED e o RTC usarem os mesmos pinos SDA e SCL.»
+### Controles da v2.0
 
----
+- Launcher: setas, Enter, Esc, L (bloqueio), F1 (sistema).
+- PIN: números, Backspace e Enter.
+- Music Studio: Z/S/X/D/C/V/G/B/H/N/J/M para notas; setas para canal/passo; Enter alterna passo; Espaço play/stop; +/- BPM; R alterna timbre.
+- WebRadio: setas selecionam; Enter reproduz/para; F favorito.
+- Wi-Fi: Enter reconecta; Espaço liga/desliga.
+- Configurações: setas e teclas +/- conforme indicação na tela.
+- Cronômetro: Enter inicia/pausa; R zera.
+- Timer: setas ajustam; Enter inicia/pausa; Esc cancela.
+- Snake: setas movem; R reinicia.
 
-Botões (usando INPUT_PULLUP interno)
+## Recursos da v2.5 Metro Edition Rev.11
 
-Cada botão é ligado entre o GPIO e o GND.
+A Rev.11 usa interface LVGL com estética Metro/Windows Phone e tiles:
 
-BTN_UP     → GPIO 32
-BTN_DOWN   → GPIO 33
-BTN_LEFT   → GPIO 25
-BTN_RIGHT  → GPIO 26
-BTN_OK     → GPIO 27
-BTN_BACK   → GPIO 14
+- Launcher Metro e navegação por teclado.
+- Calculadora com teclado visual e navegação direcional.
+- Bloco de Notas, salvando notas em FFat (/notes.txt).
+- WebRadio com lista de estações, estado da reprodução e ação de parar.
+- Alarmes com quatro horários, edição de hora/minuto e alertas pelo MAX98357A.
+- Configurações de brilho, volume, som e timeout.
+- Tela de bloqueio com relógio/data sincronizados por NTP, PIN e papel de parede geométrico.
+- Music Studio com canais, passos, BPM, piano/chiptune e reprodução.
+- Timer e recursos de sistema herdados conforme o código desta revisão.
 
----
+**Relógio/alarmes na Rev.11:** não há dependência de DS3231/RTClib no código dessa revisão; a referência de horário é NTP.
 
-LEDs (sempre usar resistor em série)
+### Controles da Rev.11
 
-Ligação padrão:
-GPIO → Resistor → LED → GND
+- Launcher: setas selecionam; Enter abre.
+- Calculadora: setas movem o foco; Enter seleciona; Esc retorna.
+- Alarmes: setas selecionam; Enter ativa/desativa; direita edita; esquerda/direita escolhem hora/minuto; cima/baixo ajustam; Enter confirma. Durante o toque, Enter/Espaço silencia.
+- Configurações: cima/baixo selecionam; esquerda/direita ajustam; Enter/Espaço alternam opções.
+- Notas: digitação pelo teclado USB; Enter salva; Backspace apaga.
+- Music Studio: setas selecionam canal/passo; Enter alterna nota; Espaço play/stop; Z/S/X/D/C/V/G/B/H/N/J/M tocam notas; +/- BPM; R timbre.
+- WebRadio: cima/baixo selecionam; Enter inicia; F favorito; Espaço para.
 
-LED_STATUS → GPIO 2
-LED1       → GPIO 4
-LED2       → GPIO 5
+## Áudio
 
-Significado dos LEDs
+Music Studio, WebRadio, alarmes e timer compartilham um único motor de áudio e o MAX98357A. Apenas uma fonte toca por vez. Na Rev.11, alarmes e timer podem interromper a reprodução corrente para emitir o alerta. Streams dependem de URL acessível, codec compatível e conexão Wi-Fi.
 
-- LED_STATUS (GPIO 2): pisca continuamente indicando que o sistema está ligado
-- LED1 (GPIO 4): aceso quando o modo economia de energia está ativo
-- LED2 (GPIO 5): aceso quando a bateria está abaixo de 20%
+## Armazenamento
 
----
+- **NVS/Preferences:** configurações, credenciais/estado e dados pequenos persistentes conforme a versão.
+- **FFat:** arquivos de áudio/notas e dados de aplicações conforme a revisão.
+- A tabela de partições de cada versão faz parte do projeto. Não substitua o CSV por outro sem conferir os endereços e tamanhos.
 
-Buzzer / Alto-falante
+## Compilação
 
-Buzzer positivo → GPIO 13
-Buzzer negativo → GND
+### v2.0
+A configuração está em `v2.0/platformio.ini` e `v2.0/partitions.csv`. A documentação dessa revisão indica Arduino-ESP32 4.0.0, EspUsbHost 2.11.1 e PSRAM OPI. **Não é uma versão pronta para gravação:** precisa de build real e validação de display, GPIOs, USB, RTC, Wi-Fi, OTA, PIN e áudio.
 
-«Recomenda-se buzzer ativo para melhor som.»
+### v2.5 Rev.11
+Consulte `v2.5-Rev11/platformio.ini`, `partitions.csv`, `include/lv_conf.h` e `MANUS_BUILD_INSTRUCTIONS.md`. O projeto usa LVGL 8.3.11 conforme a configuração da revisão. Preserve as opções de PSRAM/flash e a tabela de partições fornecida.
 
----
+## Segurança e uso responsável
 
-🔋 Medição da Bateria (Divisor de Tensão 100kΩ + 100kΩ)
+- Troque a senha padrão do AP antes de usar fora de uma rede de testes. Na v2.0, a senha inicial documentada é `12345678`.
+- Não exponha painel web/OTA a redes públicas sem revisar autenticação e segurança.
+- Confira tensão, pinagem e alimentação antes de conectar módulos.
+- Use alto-falante e amplificador dentro dos limites elétricos e auditivos seguros.
+- Não grave versões PRE-ALPHA ou não validadas em hardware de uso diário.
 
-O ESP32 aceita no máximo 3.3V em suas entradas analógicas.
-Como a bateria pode chegar a 4.2V, é necessário um divisor de tensão.
+## Estrutura
 
-Ligação do divisor:
+```
+.
+├── README.md
+├── legacy-v1.5/             # projeto antigo, histórico e não compilável
+├── v2.0/                    # ESP32-S3 + ST7735, PRE-ALPHA
+│   ├── src/
+│   ├── platformio.ini
+│   ├── partitions.csv
+│   └── REVISAO_TECNICA.md
+└── v2.5-Rev11/              # Metro Edition Rev.11
+    ├── src/
+    ├── include/
+    ├── docs/
+    ├── platformio.ini
+    └── BUILD_VALIDATION.md
+```
 
-BATERIA + ----[100kΩ]----+----[100kΩ]---- GND
-                         |
-                      GPIO 34
+## Histórico e créditos
 
-O ponto central do divisor é conectado ao GPIO 34, que é apenas entrada e ideal para ADC.
-
----
-
-Alimentação
-
-- Bateria positiva → VIN (ou 5V, se a placa tiver regulador)
-- Bateria negativa → GND
-- Nunca ligar a bateria diretamente no pino 3V3
-
----
-
-📌 Resumo de Pinos
-
-OLED / RTC SDA  -> GPIO 21
-OLED / RTC SCL  -> GPIO 22
-
-BTN_UP          -> GPIO 32
-BTN_DOWN        -> GPIO 33
-BTN_LEFT        -> GPIO 25
-BTN_RIGHT       -> GPIO 26
-BTN_OK          -> GPIO 27
-BTN_BACK        -> GPIO 14
-
-BUZZER          -> GPIO 13
-
-LED_STATUS      -> GPIO 2
-LED1            -> GPIO 4
-LED2            -> GPIO 5
-
-BATERIA ADC     -> GPIO 34
-
----
-
-📜 Licença
-
-Este projeto é licenciado sob a MIT License.
-
-Isso significa que você pode:
-
-- Usar
-- Copiar
-- Modificar
-- Distribuir
-- Usar comercialmente
-
-Desde que mantenha os créditos do autor.
-
----
-
-👤 Autor
-
-Tutui425
-Pocket ESP32 Tool
-Ano: 2026
-
----
-
-Projeto em desenvolvimento ativo. Sugestões e melhorias são bem-vindas.
+Autor: **tutui425**. O repositório mantém o histórico da versão Pocket ESP32 Tool v1.5 e documenta a evolução para ESP32Pocket v2.x. Consulte os avisos de cada versão antes de compilar ou instalar.
