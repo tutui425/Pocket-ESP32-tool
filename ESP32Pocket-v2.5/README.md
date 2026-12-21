@@ -1,7 +1,5 @@
 # ESP32Pocket v2.5 Metro Edition Rev.11
 
-<badge> não </badge>
-
 Versão para ESP32-S3 N16R8 com interface LVGL no estilo Metro/Windows Phone. **Rev.11 compilada com sucesso, testada fisicamente e confirmada funcional pelo autor.**
 
 ## Downloads
