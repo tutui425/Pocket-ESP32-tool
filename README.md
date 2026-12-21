@@ -15,12 +15,14 @@ As versões v1.6, v2.0 e v2.5 Rev.11 foram confirmadas pelo autor como funcionai
 
 ## Código-fonte publicado
 
-Os sketches principais disponíveis no repositório estão organizados por versão:
+Os sketches principais das versões v1.6 e v2.0 estão organizados por versão. O pacote completo da Rev.11 está disponível em ZIP:
 
 - [ESP32Pocket v1.6 — sketch para ESP32-S3 N16R8](ESP32Pocket-v1.6/ESP32Pocket-v1.6-N16R8.ino)
 - [ESP32Pocket v2.0 — sketch para ESP32-S3 N16R8](ESP32Pocket-v2.0/ESP32Pocket-v2.0-N16R8.ino)
+- [ESP32Pocket v2.5 Metro Rev.11 — pacote-fonte ZIP](ESP32Pocket-v2.5/ESP32Pocket_v2_5_Metro_Rev11.zip)
+- [ESP32Pocket v2.5 Metro Rev.11 — firmware BIN para ESP32-S3 N16R8](ESP32Pocket-v2.5/ESP32Pocket_v2_5_Metro_Rev11_N16R8_merged.bin)
 
-Os arquivos de firmware compilado (.bin) não fazem parte desta publicação. O pacote-fonte completo da v2.5 Metro Rev.11 ainda não foi publicado nesta etapa.
+Também há imagens BIN publicadas nas pastas v1.6 e v2.0. Os BINs são arquivos de firmware pronto; os fontes e configurações continuam sendo a referência para inspeção e recompilação.
 
 ## Hardware
 
@@ -90,7 +92,7 @@ Interface LVGL com estética Metro/Windows Phone e navegação por teclado.
 - Music Studio com canais, passos, BPM, piano/chiptune e reprodução.
 - Áudio compartilhado entre música, rádio e alertas; alarmes/timer podem interromper a reprodução corrente.
 
-A Rev.11 não depende de DS3231/RTClib para relógio e alarmes; usa NTP.
+A Rev.11 não depende de DS3231/RTClib para relógio e alarmes; usa NTP. O pacote-fonte ZIP contém o sketch principal, os módulos Metro/LVGL, configurações, tabela de partições, instruções e documentação de auditoria.
 
 ## Áudio e armazenamento
 
