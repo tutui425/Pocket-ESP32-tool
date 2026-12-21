@@ -28,3 +28,11 @@ Projeto antigo para ESP32 clássico, OLED SSD1306 e DS3231. O README histórico 
 
 ## Critério de publicação
 As confirmações de teste acima foram fornecidas pelo autor. Cada versão deve manter seus próprios fontes, configurações e tabela de partições. Não misturar arquivos entre revisões.
+
+
+## Arquivos publicados
+- v1.6: sketch `.ino` e imagem `.bin` na pasta `ESP32Pocket-v1.6/`.
+- v2.0: sketch `.ino` e imagem `.bin` na pasta `ESP32Pocket-v2.0/`.
+- v2.5 Metro Rev.11: pacote-fonte ZIP e imagem `.bin` na pasta `ESP32Pocket-v2.5/`.
+
+O ZIP da Rev.11 foi conferido com o arquivo enviado pelo autor: tamanho de 132.600 bytes e Git blob SHA `006f8241f01bda29c2b4c3b78f81c8646b84fd8b`. O pacote inclui o sketch principal, `metro_ui.cpp/.h`, `lv_conf.h`, `platformio.ini`, `partitions.csv`, instruções e documentos de auditoria. Há uma cópia interna duplicada da pasta do projeto dentro do ZIP; os arquivos correspondentes foram conferidos como idênticos.
