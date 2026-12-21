@@ -13,6 +13,15 @@ Repositório do projeto portátil ESP32, preservando o histórico do Pocket ESP3
 
 As versões v1.6, v2.0 e v2.5 Rev.11 foram confirmadas pelo autor como funcionais em hardware. Cada versão deve ser tratada como uma base independente; não misture arquivos de revisões diferentes.
 
+## Código-fonte publicado
+
+Os sketches principais disponíveis no repositório estão organizados por versão:
+
+- [ESP32Pocket v1.6 — sketch para ESP32-S3 N16R8](ESP32Pocket-v1.6/ESP32Pocket-v1.6-N16R8.ino)
+- [ESP32Pocket v2.0 — sketch para ESP32-S3 N16R8](ESP32Pocket-v2.0/ESP32Pocket-v2.0-N16R8.ino)
+
+Os arquivos de firmware compilado (.bin) não fazem parte desta publicação. O pacote-fonte completo da v2.5 Metro Rev.11 ainda não foi publicado nesta etapa.
+
 ## Hardware
 
 ### Base ESP32-S3 (v1.6 e v2.x)
