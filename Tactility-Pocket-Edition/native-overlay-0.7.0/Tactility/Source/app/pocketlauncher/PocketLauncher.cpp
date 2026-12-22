@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
-// Pocket Edition launcher targeting the Tactility 0.7.0 app API.
+// Pocket Edition launcher and phone-style lock screen for Tactility 0.7.0.
 #include <Tactility/app/App.h>
 #include <Tactility/app/AppContext.h>
 #include <Tactility/app/AppManifest.h>
 #include <Tactility/app/AppRegistration.h>
+#include <Tactility/app/setup/Setup.h>
 #include <tactility/lvgl_fonts.h>
 #include <tactility/lvgl_module.h>
 
 #include <lvgl.h>
 #include <algorithm>
+#include <ctime>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace tt::app::pocketlauncher {
@@ -48,20 +51,76 @@ void addTile(lv_obj_t* parent, const std::shared_ptr<AppManifest>& manifest) {
 } // namespace
 
 class PocketLauncherApp final : public App {
-public:
-    void onShow(AppContext&, lv_obj_t* parent) override {
-        lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
-        lv_obj_set_style_pad_all(parent, 10, LV_STATE_DEFAULT);
-        lv_obj_set_style_pad_row(parent, 8, LV_STATE_DEFAULT);
+    lv_obj_t* root = nullptr;
+    bool unlocked = false;
 
-        auto* title = lv_label_create(parent);
+    void buildLockScreen() {
+        lv_obj_clean(root);
+        lv_obj_set_flex_flow(root, LV_FLEX_FLOW_COLUMN);
+        lv_obj_set_flex_align(root, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+        lv_obj_set_style_pad_all(root, 18, LV_STATE_DEFAULT);
+        lv_obj_set_style_pad_row(root, 12, LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_color(root, lv_color_hex(0x101820), LV_STATE_DEFAULT);
+
+        std::time_t now = std::time(nullptr);
+        std::tm localTime{};
+        localtime_r(&now, &localTime);
+        char clockText[8] = "--:--";
+        char dateText[48] = "Bem-vindo";
+        if (localTime.tm_year >= (2025 - 1900)) {
+            std::strftime(clockText, sizeof(clockText), "%H:%M", &localTime);
+            std::strftime(dateText, sizeof(dateText), "%A, %d de %B", &localTime);
+        }
+
+        auto* clock = lv_label_create(root);
+        lv_label_set_text(clock, clockText);
+        lv_obj_set_style_text_font(clock, lvgl_get_text_font(FONT_SIZE_EXTRA_LARGE), LV_STATE_DEFAULT);
+        lv_obj_set_style_text_color(clock, lv_color_white(), LV_STATE_DEFAULT);
+
+        auto* date = lv_label_create(root);
+        lv_label_set_text(date, dateText);
+        lv_obj_set_style_text_color(date, lv_color_hex(0xD5DEE7), LV_STATE_DEFAULT);
+
+        auto* spacer = lv_obj_create(root);
+        lv_obj_set_size(spacer, 1, 34);
+        lv_obj_set_style_bg_opa(spacer, LV_OPA_TRANSP, LV_STATE_DEFAULT);
+        lv_obj_set_style_border_width(spacer, 0, LV_STATE_DEFAULT);
+
+        auto* hint = lv_label_create(root);
+        lv_label_set_text(hint, "POCKET EDITION");
+        lv_obj_set_style_text_color(hint, lv_color_hex(0x50B8FF), LV_STATE_DEFAULT);
+
+        auto* unlock = lv_btn_create(root);
+        lv_obj_set_width(unlock, LV_PCT(90));
+        lv_obj_set_height(unlock, 52);
+        lv_obj_set_style_radius(unlock, 26, LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_color(unlock, lv_color_hex(0x0078D7), LV_STATE_DEFAULT);
+        auto* label = lv_label_create(unlock);
+        lv_label_set_text(label, "Deslize para desbloquear");
+        lv_obj_center(label);
+        lv_obj_add_event_cb(unlock, [](lv_event_t* event) {
+            auto* self = static_cast<PocketLauncherApp*>(lv_event_get_user_data(event));
+            if (self == nullptr || self->root == nullptr) return;
+            self->unlocked = true;
+            self->buildHome();
+        }, LV_EVENT_CLICKED, this);
+    }
+
+    void buildHome() {
+        lv_obj_clean(root);
+        lv_obj_set_style_bg_color(root, lv_color_black(), LV_STATE_DEFAULT);
+        lv_obj_set_flex_flow(root, LV_FLEX_FLOW_COLUMN);
+        lv_obj_set_style_pad_all(root, 10, LV_STATE_DEFAULT);
+        lv_obj_set_style_pad_row(root, 8, LV_STATE_DEFAULT);
+
+        auto* title = lv_label_create(root);
         lv_label_set_text(title, "POCKET");
         lv_obj_set_style_text_font(title, lvgl_get_text_font(FONT_SIZE_LARGE), LV_STATE_DEFAULT);
 
-        auto* subtitle = lv_label_create(parent);
+        auto* subtitle = lv_label_create(root);
         lv_label_set_text(subtitle, "Aplicativos");
 
-        auto* grid = lv_obj_create(parent);
+        auto* grid = lv_obj_create(root);
         lv_obj_set_width(grid, LV_PCT(100));
         lv_obj_set_flex_grow(grid, 1);
         lv_obj_set_flex_flow(grid, LV_FLEX_FLOW_ROW_WRAP);
@@ -74,14 +133,26 @@ public:
             std::remove(manifests.begin(), manifests.end(), nullptr),
             manifests.end());
         std::ranges::sort(manifests, SortAppManifestByName);
-        for (const auto& manifest : manifests) {
-            if (manifest->appId == "PocketLauncher") continue;
+        for (const auto& appManifest : manifests) {
+            if (appManifest->appId == "PocketLauncher") continue;
             const bool validCategory =
-                manifest->appCategory == Category::User ||
-                manifest->appCategory == Category::System;
-            const bool visible = (manifest->appFlags & AppManifest::Flags::Hidden) == 0u;
-            if (validCategory && visible) addTile(grid, manifest);
+                appManifest->appCategory == Category::User ||
+                appManifest->appCategory == Category::System;
+            const bool visible = (appManifest->appFlags & AppManifest::Flags::Hidden) == 0u;
+            if (validCategory && visible) addTile(grid, appManifest);
         }
+    }
+
+public:
+    void onCreate(AppContext&) override {
+        // Preserve the stock first-run setup experience.
+        if (!setup::isCompleted()) setup::start();
+    }
+
+    void onShow(AppContext&, lv_obj_t* parent) override {
+        root = parent;
+        if (unlocked) buildHome();
+        else buildLockScreen();
     }
 };
 
