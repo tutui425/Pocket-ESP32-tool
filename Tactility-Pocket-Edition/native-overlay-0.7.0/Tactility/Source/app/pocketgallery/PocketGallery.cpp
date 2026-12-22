@@ -31,8 +31,8 @@ bool isImage(const std::string& name) {
     std::string extension = name.substr(dot);
     std::transform(extension.begin(), extension.end(), extension.begin(),
         [](unsigned char value) { return static_cast<char>(std::tolower(value)); });
-    return extension == ".jpg" || extension == ".jpeg" ||
-           extension == ".png" || extension == ".bmp";
+    // Tactility 0.7.0 ships LodePNG; JPEG/BMP decoders are disabled.
+        return extension == ".png";
 }
 
 void deleteEntryContext(lv_event_t* event) {
@@ -43,14 +43,14 @@ void deleteEntryContext(lv_event_t* event) {
 
 class PocketGalleryApp final : public App {
     lv_obj_t* root = nullptr;
-    std::string currentPath = "/sdcard/pic";
+    std::string currentPath = "/sdcard";
     std::vector<dirent> entries;
 
     void goUp() {
-        if (currentPath == "/sdcard/pic") return;
+        if (currentPath == "/sdcard") return;
         const auto slash = currentPath.find_last_of('/');
         if (slash == std::string::npos || slash < std::string("/sdcard").size()) {
-            currentPath = "/sdcard/pic";
+            currentPath = "/sdcard";
         } else {
             currentPath = currentPath.substr(0, slash);
         }
@@ -102,7 +102,7 @@ class PocketGalleryApp final : public App {
         lv_obj_set_width(pathLabel, LV_PCT(100));
         lv_label_set_long_mode(pathLabel, LV_LABEL_LONG_DOT);
 
-        if (currentPath != "/sdcard/pic") {
+        if (currentPath != "/sdcard") {
             auto* back = lv_btn_create(root);
             lv_obj_set_width(back, LV_PCT(100));
             lv_obj_set_height(back, 38);
@@ -120,7 +120,7 @@ class PocketGalleryApp final : public App {
             currentPath, entries, file::direntFilterDotEntries, file::direntSortAlphaAndType);
         if (count < 0) {
             auto* error = lv_label_create(root);
-            lv_label_set_text(error, "Nao foi possivel abrir /sdcard/pic. Verifique o cartao SD e a pasta pic.");
+            lv_label_set_text(error, "Nao foi possivel abrir /sdcard. Verifique se o cartao microSD esta montado.");
             lv_label_set_long_mode(error, LV_LABEL_LONG_WRAP);
             return;
         }
