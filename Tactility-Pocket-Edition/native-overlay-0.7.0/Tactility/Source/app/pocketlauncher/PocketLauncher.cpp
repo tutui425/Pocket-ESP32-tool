@@ -130,10 +130,16 @@ class PocketLauncherApp final : public App {
         lv_label_set_text(label, "Deslize para cima");
         lv_obj_center(label);
 
-        // The gesture is handled by the screen, not by a click on the hint.
-        lv_obj_add_flag(root, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_event_cb(root, onLockGesture, LV_EVENT_PRESSED, this);
-        lv_obj_add_event_cb(root, onLockGesture, LV_EVENT_RELEASED, this);
+        // Transparent full-screen hit target captures the swipe anywhere.
+        auto* gestureArea = lv_obj_create(root);
+        lv_obj_set_size(gestureArea, LV_PCT(100), LV_PCT(100));
+        lv_obj_set_style_bg_opa(gestureArea, LV_OPA_TRANSP, LV_STATE_DEFAULT);
+        lv_obj_set_style_border_width(gestureArea, 0, LV_STATE_DEFAULT);
+        lv_obj_set_style_pad_all(gestureArea, 0, LV_STATE_DEFAULT);
+        lv_obj_clear_flag(gestureArea, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_add_flag(gestureArea, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(gestureArea, onLockGesture, LV_EVENT_PRESSED, this);
+        lv_obj_add_event_cb(gestureArea, onLockGesture, LV_EVENT_RELEASED, this);
     }
 
     void buildHome() {
