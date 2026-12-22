@@ -13,7 +13,7 @@ namespace tt::app::pocketlauncher {
 class PocketLauncherApp final : public App {
     static void onAppPressed(lv_event_t* event) {
         const auto* appId = static_cast<const char*>(lv_event_get_user_data(event));
-        if (appId != nullptr) app::start(appId);
+        if (appId != nullptr) start(appId);
     }
 
 public:
