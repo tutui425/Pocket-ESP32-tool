@@ -28,7 +28,7 @@ A fonte fornecida é Tactility 0.7.0 e possui perfil para Guition JC3248W535C. O
 | Image Viewer | App nativo presente na fonte 0.7.0 | Confirmar argumentos de abertura e paths |
 | System Info | App nativo presente na fonte 0.7.0 | Confirmar métricas no build Guition |
 | App Hub | App nativo e registro de apps externos identificados | Testar instalação/remoção; atualmente descoberta pelo launcher ocorre no próximo start |
-| Galeria dedicada | Files e Image Viewer nativos existem; Image Viewer aceita argumento `file` | Criar navegador de imagens que reutilize File API e abra Image Viewer; verificar JPEG, thumbnails e memória |
+| Galeria dedicada | Navegador inicial 0.7.0 adicionado: lista pastas e JPG/JPEG/PNG/BMP no `/sdcard` e abre o Image Viewer nativo | Compilar, testar navegação/paths/formatos; depois acrescentar miniaturas, zoom e filtros |
 | Player MP3/WAV | I2S TX existe na plataforma; fonte 0.7.0 não inclui pipeline MP3/codec confirmado para esta placa | Confirmar codec/amplificador, clocking, decoder e alocação DMA antes de implementar playback |
 | WebRadio | Planejado, sem fonte 0.7.0 | Reutilizar pipeline de áudio, STA, URLs/favoritos e exclusividade de saída |
 | Bateria/statusbar | Statusbar 0.7.0 usa `hal::power::PowerDevice`; fonte Guition não declara ADC/battery-sense para GPIO5 | Encontrar API ADC compatível e ownership do GPIO5; integrar HAL sem editar drivers protegidos e calibrar com multímetro |
