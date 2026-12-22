@@ -140,6 +140,11 @@ class PocketLauncherApp final : public App {
         lv_obj_set_style_pad_all(gestureArea, 0, LV_STATE_DEFAULT);
         lv_obj_clear_flag(gestureArea, LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_add_flag(gestureArea, LV_OBJ_FLAG_CLICKABLE);
+        // Keep the hit target out of the root flex layout; otherwise it is
+        // placed after the clock and can end up below the visible screen.
+        lv_obj_add_flag(gestureArea, LV_OBJ_FLAG_FLOATING);
+        lv_obj_set_pos(gestureArea, 0, 0);
+        lv_obj_move_foreground(gestureArea);
         lv_obj_add_event_cb(gestureArea, onLockGesture, LV_EVENT_PRESSED, this);
         lv_obj_add_event_cb(gestureArea, onLockGesture, LV_EVENT_RELEASED, this);
     }
