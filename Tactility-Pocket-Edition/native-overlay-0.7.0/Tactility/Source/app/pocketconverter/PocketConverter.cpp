@@ -20,7 +20,7 @@ class PocketConverterApp final : public App {
         const char* raw = lv_textarea_get_text(input);
         char* end = nullptr;
         const double value = std::strtod(raw, &end);
-        if (raw == end || !std::isfinite(value)) {
+        if (raw == end || *end != '\0' || !std::isfinite(value)) {
             lv_label_set_text(output, "Digite um numero valido.");
             return;
         }
