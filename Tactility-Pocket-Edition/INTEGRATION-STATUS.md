@@ -1,6 +1,6 @@
-# Pocket Edition — integração completa e critérios de aceite
+# Pocket Edition — integração e critérios de aceite
 
-Este documento é a lista-mestra de integração. Código no repositório não significa incluído no firmware, e incluído no firmware não significa validado no hardware.
+Este documento distingue código publicado, integração na fonte, compilação e teste físico. Um arquivo no repositório não significa que esteja integrado ao firmware.
 
 ## Regras invioláveis
 
@@ -8,80 +8,69 @@ Este documento é a lista-mestra de integração. Código no repositório não s
 - Não habilitar partial updates nem rotação por comandos de hardware.
 - Não alterar pinagem, DTS ou perfil da placa usando dados de outra revisão.
 - Todos os apps próprios devem ser registrados por AppManifest e compilados junto com Tactility; não distribuir APKs/pacotes externos.
-- Apps instalados por App Hub/gerenciador Tactility devem ser descobertos pelo app manager, sem lista fixa.
-- Reutilizar Files, Notes, Image Viewer, System Info, Time & Date, App Hub e serviços nativos.
+- Apps de terceiros instalados por App Hub/gerenciador Tactility devem ser descobertos pelo app registry.
+- Reutilizar Files, Notes, Image Viewer, System Info, Time & Date e App Hub nativos.
 - Manter o launcher original como recuperação até validação física.
 
-## Estado verificável nesta branch
+## Base de desenvolvimento
 
-| Componente | Estado | O que falta para aceite |
+A fonte fornecida é Tactility 0.7.0 e possui perfil para Guition JC3248W535C. O BIN funcional é identificado como 0.7.0 para essa placa, mas ainda não foi provado que foi compilado exatamente do ZIP de fontes fornecido. O overlay antigo em `native-overlay/` usa APIs mais novas e não deve ser aplicado à fonte 0.7.0. O overlay compatível em desenvolvimento fica em `native-overlay-0.7.0/`.
+
+## Estado verificável na branch
+
+| Componente | Estado atual | Próximo critério de aceite |
 |---|---|---|
-| Pocket Launcher | Fonte C++ e registro preparados | Compilar na revisão Guition, validar LVGL, instalar/remover app via App Hub e verificar atualização automática |
-| Descoberta de apps | Usa coleção nativa APPS_MODE e listener de pacotes | Testar eventos install/uninstall, ícones e apps sem UI |
-| Calculadora | Fonte C++ e manifesto preparados | Compilar, validar teclado/foco e testar operações/erros |
-| Conversor | Fonte C++ e manifesto preparados | Compilar e testar as quatro conversões |
-| Notes / Files | Apps nativos reutilizados | Confirmar presença na revisão Guition |
-| Image Viewer | App nativo reutilizável | Confirmar argumentos de abertura e paths |
-| System Info | App nativo reutilizável | Confirmar métricas na revisão Guition |
-| App Hub | Serviço/app nativo reutilizado | Testar instalação/remoção com launcher aberto |
-| Galeria dedicada | Planejada, sem fonte | Confirmar ponto de montagem SD e API de abertura de imagem |
-| Player MP3/WAV | Planejado, sem fonte | Confirmar módulo/codec, API de stream, formatos habilitados e áudio real |
-| WebRadio | Planejado, sem fonte | Player de stream, rede STA, URLs/favoritos e exclusividade do áudio |
-| Bateria/statusbar | Integração nativa pesquisada | Confirmar perfil Guition, ADC GPIO5, calibrar contra multímetro e testar carga/descarga |
-| NTP Brasil | Serviço nativo identificado | Confirmar configuração na revisão-alvo, timezone America/Sao_Paulo e servidores brasileiros |
-| Tela de bloqueio/PIN | Planejada, sem fonte | API de boot/UI, armazenamento seguro em NVS/Preferences e fluxo de recuperação |
-| Alarmes | Planejados, sem fonte | Confirmar RTC presente; se não houver, implementar alarme por software sem alegar funcionamento desligado |
-| Personalização Metro | Parcial/planejada | Persistir tiles, ordem, tamanhos, cores, papel de parede e restaurar defaults |
-| Firmware Guition | Não compilado | Compilar a fonte exata e registrar logs/configuração |
-| Teste físico | Não executado | Gravar em JC3248W535C e validar tela, toque, rede, SD, áudio, bateria e recuperação |
+| Pocket Launcher 0.7.0 | Fonte C++ adicionada e registro integrado via script | Compilar, abrir no display e testar navegação/toque |
+| Descoberta de apps | Enumera `getAppManifests()`; inclui apps externos já registrados durante boot | Testar apps internos/externos e implementar atualização live após install/uninstall |
+| Calculadora | Código existente usa API incompatível; ainda não portada para 0.7.0 | Reescrever usando `App`/`AppManifest` 0.7.0 e compilar |
+| Conversor | Código existente usa API incompatível; ainda não portado para 0.7.0 | Reescrever usando API 0.7.0 e testar conversões |
+| Notes / Files | Apps nativos presentes na fonte 0.7.0 | Confirmar no build Guition |
+| Image Viewer | App nativo presente na fonte 0.7.0 | Confirmar argumentos de abertura e paths |
+| System Info | App nativo presente na fonte 0.7.0 | Confirmar métricas no build Guition |
+| App Hub | App nativo e registro de apps externos identificados | Testar instalação/remoção; atualmente descoberta pelo launcher ocorre no próximo start |
+| Galeria dedicada | Planejada, sem fonte 0.7.0 | Confirmar APIs de diretório/imagem e memória |
+| Player MP3/WAV | Planejado, sem fonte 0.7.0 | Confirmar módulos/codec/I2S no perfil e testar áudio |
+| WebRadio | Planejado, sem fonte 0.7.0 | Reutilizar pipeline de áudio, STA, URLs/favoritos e exclusividade de saída |
+| Bateria/statusbar | GPIO5 ADC1_CH4 e divisor documentados; driver battery-sense genérico não identificado em 0.7.0 | Estudar HAL PowerDevice da versão e calibrar ADC; sem alterar driver/display |
+| NTP Brasil | Serviço NTP nativo identificado na fonte | Confirmar API/configuração e timezone America/Sao_Paulo |
+| Tela de bloqueio/PIN | Planejada, sem fonte 0.7.0 | Definir lifecycle, persistência NVS e recuperação |
+| Alarmes | Planejados, sem fonte 0.7.0 | Confirmar RTC presente; não presumir DS3231 |
+| Personalização Metro | Planejada; launcher inicial ainda sem persistência de tiles | Implementar favoritos, ordem, tamanhos, cores e wallpaper |
+| Firmware Guition | Não compilado | Build reproduzível com ESP-IDF e perfil exato |
+| Teste físico | Não executado | Gravar e validar no JC3248W535C |
 
-## Dependência bloqueadora: revisão exata do Tactility Guition
+## Hardware conhecido
 
-O BIN corrigido conhecido pelo usuário pode não corresponder ao ZIP de fontes. O overlay atual foi elaborado com APIs upstream observadas em outro commit. Antes de integrar componentes dependentes de hardware, obter a fonte correspondente ao BIN ou identificar com precisão a revisão usada pelo fabricante.
+- Display 320×480 AXS15231B QSPI e touch capacitivo integrado.
+- microSD via SPI3: CS GPIO10, MOSI GPIO11, MISO GPIO13, CLK GPIO12; mount path observado na fonte: `/sdcard`.
+- I2S descrito no DTS: BCLK GPIO42, WS GPIO2, DATA GPIO41.
+- Bateria: GPIO5 / ADC1_CH4; divisor resistivo documentado com fator aproximado 1,33, sujeito a calibração.
+- Não reutilizar a pinagem ST7735 de outro projeto.
 
-Não contornar essa dependência adivinhando nomes de APIs, mount points, codecs ou nós DTS. O script apply-overlay.sh deve parar quando o patch InitApps.cpp não corresponder.
+## Integração do launcher 0.7.0
+
+O registro de apps internos fica em `Tactility/Source/Tactility.cpp`. Apps instalados são procurados em diretórios `/app` de filesystems montados durante o boot. O overlay 0.7.0 adiciona o Pocket Launcher nesse registro e usa `getAppManifests()` para construir a grade. Isso permite mostrar os apps que já foram registrados no momento em que o launcher inicia; não equivale a listener de instalação em tempo real.
+
+O script `native-overlay-0.7.0/apply-overlay.sh` valida os pontos de inserção antes de alterar a fonte. Ele não altera arquivos do perfil Guition nem drivers.
 
 ## Sequência de integração
 
-### Fase A — base nativa
-1. Aplicar overlay em checkout limpo da revisão confirmada.
-2. Compilar apps e firmware para o perfil Guition.
-3. Corrigir incompatibilidades apenas na camada de apps/serviços.
-4. Testar launcher, calculadora, conversor e recuperação para launcher stock.
-5. Testar App Hub install/uninstall enquanto launcher está aberto.
+1. Validar o script em cópia limpa da fonte 0.7.0.
+2. Compilar o perfil Guition e corrigir eventuais incompatibilidades somente na camada de apps.
+3. Testar o Pocket Launcher e manter o launcher stock como recuperação.
+4. Portar calculadora e conversor para a API 0.7.0.
+5. Testar App Hub e implementar atualização da lista de apps após install/uninstall.
+6. Integrar configuração NTP/timezone, bateria e PIN usando serviços/APIs existentes.
+7. Implementar galeria e áudio após confirmar APIs de filesystem, codecs e I2S.
+8. Adicionar personalização Metro persistente.
+9. Fazer teste físico completo e publicar logs antes de marcar qualquer versão como estável.
 
-### Fase B — integração de sistema
-1. Reutilizar Files, Notes, Image Viewer, System Info, App Hub e Time & Date.
-2. Configurar timezone America/Sao_Paulo e NTP brasileiro no serviço existente.
-3. Integrar GPIO5 ao battery-sense genérico apenas após conferir o perfil e calibrar ADC.
-4. Implementar PIN/tela de bloqueio com armazenamento NVS e recuperação documentada.
-5. Implementar alarmes conforme RTC realmente presente; não presumir DS3231.
+## Critérios mínimos de release
 
-### Fase C — mídia
-1. Confirmar SD mount path e APIs de diretório.
-2. Implementar Galeria JPEG com miniaturas reduzidas, cache limitado e um bitmap grande por vez.
-3. Confirmar codec/stream no perfil Guition.
-4. Implementar player MP3/WAV com leitura em blocos e uma única tarefa dona do áudio.
-5. Implementar WebRadio usando a mesma saída de áudio, sem playback concorrente.
-
-### Fase D — acabamento Metro
-1. Persistir tiles favoritos, ordem, tamanho e cor.
-2. Adicionar papel de parede e temas com uso de memória limitado.
-3. Adicionar indicadores de status usando a statusbar nativa.
-4. Manter animações discretas e redesenho integral compatível com o controlador.
-5. Criar procedimento de recuperação para o launcher stock.
-
-## Critérios mínimos antes de chamar uma versão de estável
-
-- Build limpo e reproduzível para a placa/perfil corretos.
-- Nenhuma mudança nos drivers protegidos ou configuração física sem necessidade e autorização.
-- Todos os apps próprios constam no firmware e não dependem de instalação externa.
-- Apps de terceiros instalados/removidos aparecem/desaparecem sem reiniciar launcher.
-- Teste de navegação/toque prolongado sem crash ou vazamento de memória evidente.
-- Teste SD, JPEG, áudio, Wi-Fi, bateria e relógio no hardware real.
-- Launcher stock continua recuperável.
-- Publicar commit/tag e logs do build; só então marcar como release.
-
-## Estado atual
-
-A branch contém o overlay de três apps (launcher, calculadora e conversor), patch de registro e script de aplicação. Esses arquivos ainda não foram compilados contra a fonte Guition e não foram testados na placa. As demais funções estão descritas e pesquisadas, mas não devem ser anunciadas como implementadas.
+- Build limpo e reproduzível para o perfil correto.
+- Nenhuma alteração nos drivers protegidos.
+- Apps próprios compilados dentro do firmware.
+- Apps externos descobertos corretamente.
+- SD, JPEG, áudio, Wi-Fi, bateria e relógio testados no hardware real.
+- Launcher stock recuperável.
+- Logs de build e teste publicados; somente então criar release.
