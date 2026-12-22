@@ -15,45 +15,103 @@ constexpr TickType_t DEBOUNCE_TICKS = pdMS_TO_TICKS(40);
 constexpr TickType_t LONG_PRESS_TICKS = pdMS_TO_TICKS(1500);
 
 void lockPocketUi(void*) {
-    // Recreate the launcher instance so its in-memory unlocked state is reset.
     tt::app::stopAll("PocketLauncher");
     tt::app::start("PocketLauncher");
 }
 
+void enterDeepSleep(lv_event_t*) {
+    // Wait for the physical key to be released before arming active-low wake.
+    while (gpio_get_level(POWER_KEY_GPIO) == 0) {
+        vTaskDelay(POLL_TICKS);
+    }
+    esp_sleep_enable_ext0_wakeup(POWER_KEY_GPIO, 0);
+    esp_deep_sleep_start();
+}
+
+void restartDevice(lv_event_t*) {
+    esp_restart();
+}
+
+void closePowerMenu(lv_event_t* event) {
+    lv_obj_t* menu = static_cast<lv_obj_t*>(lv_event_get_user_data(event));
+    if (menu != nullptr) lv_obj_delete(menu);
+}
+
+void showPowerMenu(void*) {
+    lv_obj_t* screen = lv_screen_active();
+    if (screen == nullptr) return;
+
+    lv_obj_t* menu = lv_obj_create(screen);
+    lv_obj_set_size(menu, 260, 220);
+    lv_obj_center(menu);
+    lv_obj_set_style_pad_all(menu, 16, 0);
+    lv_obj_set_style_radius(menu, 14, 0);
+    lv_obj_set_style_bg_opa(menu, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(menu, lv_color_hex(0x14243A), 0);
+    lv_obj_set_style_border_width(menu, 1, 0);
+    lv_obj_set_style_border_color(menu, lv_color_hex(0x3D668F), 0);
+    lv_obj_set_flex_flow(menu, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(menu, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_row(menu, 10, 0);
+
+    lv_obj_t* title = lv_label_create(menu);
+    lv_label_set_text(title, "Energia");
+    lv_obj_set_style_text_color(title, lv_color_white(), 0);
+
+    lv_obj_t* restart = lv_button_create(menu);
+    lv_obj_set_width(restart, LV_PCT(100));
+    lv_obj_t* restart_label = lv_label_create(restart);
+    lv_label_set_text(restart_label, "Reiniciar");
+    lv_obj_center(restart_label);
+    lv_obj_add_event_cb(restart, restartDevice, LV_EVENT_CLICKED, nullptr);
+
+    lv_obj_t* sleep = lv_button_create(menu);
+    lv_obj_set_width(sleep, LV_PCT(100));
+    lv_obj_t* sleep_label = lv_label_create(sleep);
+    lv_label_set_text(sleep_label, "Desligar / Deep Sleep");
+    lv_obj_center(sleep_label);
+    lv_obj_add_event_cb(sleep, enterDeepSleep, LV_EVENT_CLICKED, nullptr);
+
+    lv_obj_t* cancel = lv_button_create(menu);
+    lv_obj_set_width(cancel, LV_PCT(100));
+    lv_obj_t* cancel_label = lv_label_create(cancel);
+    lv_label_set_text(cancel_label, "Cancelar");
+    lv_obj_center(cancel_label);
+    lv_obj_add_event_cb(cancel, closePowerMenu, LV_EVENT_CLICKED, menu);
+}
+
 void powerKeyTask(void*) {
-    bool wasPressed = false;
+    bool stablePressed = false;
+    bool candidatePressed = false;
+    TickType_t candidateSince = xTaskGetTickCount();
     TickType_t pressedAt = 0;
-    TickType_t changedAt = xTaskGetTickCount();
     bool longPressHandled = false;
 
     for (;;) {
-        const bool pressed = gpio_get_level(POWER_KEY_GPIO) == 0;
+        const bool rawPressed = gpio_get_level(POWER_KEY_GPIO) == 0;
         const TickType_t now = xTaskGetTickCount();
 
-        if (pressed != wasPressed) {
-            if ((now - changedAt) >= DEBOUNCE_TICKS) {
-                wasPressed = pressed;
-                changedAt = now;
-                if (pressed) {
-                    pressedAt = now;
-                    longPressHandled = false;
-                } else if (!longPressHandled) {
-                    // LVGL/app-stack operations must run on the UI task.
-                    lv_async_call(lockPocketUi, nullptr);
-                }
-            }
-        } else {
-            changedAt = now;
+        if (rawPressed != candidatePressed) {
+            candidatePressed = rawPressed;
+            candidateSince = now;
         }
 
-        if (wasPressed && !longPressHandled && (now - pressedAt) >= LONG_PRESS_TICKS) {
-            longPressHandled = true;
-            // Require release before entering deep sleep to prevent immediate wake.
-            while (gpio_get_level(POWER_KEY_GPIO) == 0) {
-                vTaskDelay(POLL_TICKS);
+        if (candidatePressed != stablePressed &&
+            (now - candidateSince) >= DEBOUNCE_TICKS) {
+            stablePressed = candidatePressed;
+            if (stablePressed) {
+                pressedAt = now;
+                longPressHandled = false;
+            } else if (!longPressHandled) {
+                lv_async_call(lockPocketUi, nullptr);
             }
-            esp_sleep_enable_ext0_wakeup(POWER_KEY_GPIO, 0);
-            esp_deep_sleep_start();
+        }
+
+        if (stablePressed && !longPressHandled &&
+            (now - pressedAt) >= LONG_PRESS_TICKS) {
+            longPressHandled = true;
+            // The menu is created on the LVGL thread, never from this task.
+            lv_async_call(showPowerMenu, nullptr);
         }
         vTaskDelay(POLL_TICKS);
     }
@@ -70,6 +128,6 @@ bool initPocketPowerButton() {
     if (gpio_config(&config) != ESP_OK) return false;
 
     TaskHandle_t task = nullptr;
-    return xTaskCreate(powerKeyTask, "pocket_power_key", 3072, nullptr,
+    return xTaskCreate(powerKeyTask, "pocket_power_key", 4096, nullptr,
         tskIDLE_PRIORITY + 1, &task) == pdPASS;
 }
