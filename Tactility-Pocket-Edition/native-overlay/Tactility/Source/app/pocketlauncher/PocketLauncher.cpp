@@ -17,7 +17,6 @@ namespace {
 constexpr auto* TAG = "PocketLauncher";
 constexpr const char* APP_NOTES = "tactility.notes";
 constexpr const char* APP_FILES = "tactility.files";
-constexpr const char* APP_IMAGE_VIEWER = "tactility.imageviewer";
 
 struct Context {
     uint32_t appInstanceId = 0;
@@ -89,7 +88,9 @@ void createWidgets(lv_obj_t* parent, void*) {
 
     addTile(parent, "Notas", "Bloco de notas integrado", APP_NOTES, lv_color_hex(0x0078D7));
     addTile(parent, "Arquivos", "Armazenamento do sistema", APP_FILES, lv_color_hex(0x008272));
-    addTile(parent, "Galeria", "Abrir pasta de imagens", APP_IMAGE_VIEWER, lv_color_hex(0x6B4E9B));
+    lv_obj_t* gallery = lv_label_create(parent);
+    lv_label_set_text(gallery, "Galeria • em desenvolvimento");
+    lv_obj_set_style_text_color(gallery, lv_color_hex(0xB8C7D1), LV_PART_MAIN);
 
     lv_obj_t* footer = lv_label_create(parent);
     lv_label_set_text(footer, "Aplicativos nativos • Metro UI");
