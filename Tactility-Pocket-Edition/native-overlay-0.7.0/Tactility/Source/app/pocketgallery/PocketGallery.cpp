@@ -130,7 +130,6 @@ class PocketGalleryApp final : public App {
         lv_obj_set_style_pad_all(list, 2, LV_STATE_DEFAULT);
         lv_obj_set_style_pad_row(list, 4, LV_STATE_DEFAULT);
         lv_obj_set_style_border_width(list, 0, LV_STATE_DEFAULT);
-        lv_obj_remove_flag(list, LV_OBJ_FLAG_SCROLLABLE);
 
         for (const auto& entry : entries) addEntry(list, entry);
     }
