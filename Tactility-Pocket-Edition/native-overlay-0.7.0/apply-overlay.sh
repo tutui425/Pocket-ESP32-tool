@@ -163,4 +163,22 @@ print("O overlay de hardware adiciona apenas PowerDevice e a seleção do launch
 print("A bateria é integrada no perfil Guition via PowerDevice; compile e teste na placa antes do uso.")
 PY
 
+python3 - "$TARGET" <<'PY'
+from pathlib import Path
+import sys
+toolbar = Path(sys.argv[1]) / "Tactility/Source/lvgl/Toolbar.cpp"
+if not toolbar.is_file():
+    raise SystemExit(f"Toolbar nativo ausente: {toolbar}")
+source = toolbar.read_text()
+old = 'toolbar_set_nav_action(obj, LV_SYMBOL_CLOSE, &stop_app, nullptr);'
+new = 'toolbar_set_nav_action(obj, LV_SYMBOL_HOME, &stop_app, nullptr);'
+if source.count(old) == 1:
+    toolbar.write_text(source.replace(old, new, 1))
+elif source.count(new) == 1:
+    pass
+else:
+    raise SystemExit("Âncora de navegação inesperada; toolbar não foi alterada.")
+print("Navegação unificada: botão Home/Voltar usa app::stop() no toolbar nativo.")
+PY
+
 bash "$(cd "$(dirname "$0")" && pwd)/apply-hardware-overlay.sh" "$TARGET"
