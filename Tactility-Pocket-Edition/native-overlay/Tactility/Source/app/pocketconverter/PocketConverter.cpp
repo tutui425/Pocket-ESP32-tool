@@ -16,8 +16,6 @@ void convert(lv_event_t* e) {
     auto* c=static_cast<Context*>(lv_event_get_user_data(e));
     if(!c || !c->input || !c->output || !c->mode) return;
     const double v=std::strtod(lv_textarea_get_text(c->input),nullptr);
-    const char* mode=lv_dropdown_get_selected_str(c->mode, nullptr);
-    (void)mode;
     char out[64];
     const uint16_t selected=lv_dropdown_get_selected(c->mode);
     if(selected==0) std::snprintf(out,sizeof(out),"%.6g °F",(v*9.0/5.0)+32.0);
