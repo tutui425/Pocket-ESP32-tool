@@ -1,126 +1,184 @@
 // SPDX-License-Identifier: Apache-2.0
-// Native Tactility app. This file is intended for Tactility/Source/app/pocketlauncher/
-// in the matching Tactility source revision. Tactility's Source/*.cpp glob picks it up.
+// Native Metro launcher for Tactility. Uses the same package registry and
+// tile collection as the stock launcher, so App Hub installs/removals appear
+// without a hard-coded app list.
 #include <app/event.h>
+#include <app/manager.h>
 #include <app/manifest.h>
 #include <app/scheduler.h>
 #include <app/start.h>
 
+#include <atomic>
+#include <new>
+#include <string>
+
+#include <lvgl/lvgl.h>
+#include <lvgl_window_manager/system_bars.h>
 #include <lvgl_window_manager/window_manager.h>
-#include <lvgl.h>
+
+#include <Tactility/app/TileGrid.h>
+#include <Tactility/app/launcher/LauncherMode.h>
+
 #include <tactility/check.h>
+#include <tactility/file_ops.h>
 #include <tactility/log.h>
 
 namespace tt::app::pocketlauncher {
 
-namespace {
 constexpr auto* TAG = "PocketLauncher";
-constexpr const char* APP_NOTES = "tactility.notes";
-constexpr const char* APP_FILES = "tactility.files";
-constexpr const char* APP_CALCULATOR = "tactility.pocketcalculator";
-constexpr const char* APP_CONVERTER = "tactility.pocketconverter";
+
+namespace {
 
 struct Context {
     uint32_t appInstanceId = 0;
+    TaskEventGroup* eventGroup = nullptr;
+    uint32_t packagesChangedBit = 0;
+    std::atomic<bool> packagesChanged { false };
+    bool widgetsExist = false;
+    bool iconsReloading = false;
+    lv_obj_t* grid = nullptr;
 };
 
-bool launch(const char* appId) {
-    AppStartContext context {};
-    if (app_start_context_from_id(appId, &context) != ERROR_NONE) {
-        LOG_W(TAG, "App is not registered: %s", appId);
-        return false;
-    }
-    AppInstanceId instanceId = 0;
-    const error_t result = app_start_with_context(&context, &instanceId);
-    if (result != ERROR_NONE) {
-        LOG_E(TAG, "Could not start %s (%d)", appId, static_cast<int>(result));
-        return false;
-    }
-    return true;
+void onPackagesChanged(void* userData) {
+    auto* ctx = static_cast<Context*>(userData);
+    ctx->packagesChanged = true;
+    task_event_group_signal(ctx->eventGroup, ctx->packagesChangedBit);
 }
 
-void onTileClicked(lv_event_t* event) {
-    const auto* appId = static_cast<const char*>(lv_event_get_user_data(event));
-    if (appId != nullptr) {
-        launch(appId);
+void collectItems(lv_obj_t* grid, void* userData) {
+    auto* ctx = static_cast<Context*>(userData);
+    // Package icons and translated names are loaded on the file-operations
+    // task, never from the LVGL thread.
+    if (!tt::app::launcher::areAppIconsCurrent()) {
+        ctx->packagesChanged = true;
+        task_event_group_signal(ctx->eventGroup, ctx->packagesChangedBit);
+    }
+    tt::app::addTileGridItems(grid, tt::app::launcher::APPS_MODE.collect());
+}
+
+void onTilesCleared(lv_obj_t*, void*) {
+    tt::app::launcher::releaseRetiredAppIcons();
+}
+
+struct StartAppJob {
+    std::string appId;
+};
+
+void startApp(void* context) {
+    auto* job = static_cast<StartAppJob*>(context);
+    AppStartContext startContext {};
+    uint32_t instanceId = 0;
+    if (app_start_context_from_id(job->appId.c_str(), &startContext) == ERROR_NONE) {
+        app_start_with_context(&startContext, &instanceId);
+    }
+    delete job;
+}
+
+void onAppClicked(lv_obj_t*, const LvglTileGridItem* item, void*) {
+    auto* job = new (::std::nothrow) StartAppJob { item->id };
+    if (job == nullptr || file_ops_queue(startApp, job, nullptr) != ERROR_NONE) {
+        LOG_E(TAG, "Could not queue app start: %s", item->id);
+        delete job;
     }
 }
 
-lv_obj_t* addTile(lv_obj_t* parent, const char* title, const char* subtitle, const char* appId, lv_color_t color) {
-    lv_obj_t* button = lv_btn_create(parent);
-    lv_obj_set_width(button, LV_PCT(100));
-    lv_obj_set_height(button, 76);
-    lv_obj_set_style_radius(button, 4, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(button, color, LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_pad_all(button, 12, LV_PART_MAIN);
-    lv_obj_set_flex_flow(button, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(button, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER);
-
-    lv_obj_t* label = lv_label_create(button);
-    lv_label_set_text(label, title);
-    lv_obj_set_style_text_color(label, lv_color_white(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(label, LV_FONT_DEFAULT, LV_PART_MAIN);
-
-    lv_obj_t* hint = lv_label_create(button);
-    lv_label_set_text(hint, subtitle);
-    lv_obj_set_style_text_color(hint, lv_color_white(), LV_PART_MAIN);
-    lv_obj_set_style_text_opa(hint, LV_OPA_80, LV_PART_MAIN);
-
-    lv_obj_add_event_cb(button, onTileClicked, LV_EVENT_CLICKED, const_cast<char*>(appId));
-    return button;
-}
-
-void createWidgets(lv_obj_t* parent, void*) {
-    lv_obj_set_scrollbar_mode(parent, LV_SCROLLBAR_MODE_OFF);
+void createWidgets(lv_obj_t* parent, void* userData) {
+    auto* ctx = static_cast<Context*>(userData);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_style_pad_all(parent, 12, LV_PART_MAIN);
-    lv_obj_set_style_pad_row(parent, 10, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(parent, lv_color_hex(0x101820), LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(parent, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_pad_row(parent, 0, LV_STATE_DEFAULT);
 
-    lv_obj_t* heading = lv_label_create(parent);
-    lv_label_set_text(heading, "POCKET");
-    lv_obj_set_style_text_color(heading, lv_color_white(), LV_PART_MAIN);
-    lv_obj_set_style_text_font(heading, LV_FONT_DEFAULT, LV_PART_MAIN);
-
-    lv_obj_t* caption = lv_label_create(parent);
-    lv_label_set_text(caption, "Tactility Pocket Edition");
-    lv_obj_set_style_text_color(caption, lv_color_hex(0xB8C7D1), LV_PART_MAIN);
-
-    addTile(parent, "Notas", "Bloco de notas integrado", APP_NOTES, lv_color_hex(0x0078D7));
-    addTile(parent, "Arquivos", "Armazenamento do sistema", APP_FILES, lv_color_hex(0x008272));
-    addTile(parent, "Calculadora", "Operações básicas", APP_CALCULATOR, lv_color_hex(0x6B4E9B));
-    addTile(parent, "Conversor", "Temperatura e distância", APP_CONVERTER, lv_color_hex(0xC6532D));
-    lv_obj_t* gallery = lv_label_create(parent);
-    lv_label_set_text(gallery, "Galeria • em desenvolvimento");
-    lv_obj_set_style_text_color(gallery, lv_color_hex(0xB8C7D1), LV_PART_MAIN);
-
-    lv_obj_t* footer = lv_label_create(parent);
-    lv_label_set_text(footer, "Aplicativos nativos • Metro UI");
-    lv_obj_set_style_text_color(footer, lv_color_hex(0x80909A), LV_PART_MAIN);
+    const LvglTileGridConfig config = {
+        .style = LVGL_TILE_GRID_STYLE_TILE,
+        .icon_color = LVGL_TILE_GRID_ICON_COLOR_PRIMARY,
+        .swipe_navigation = true,
+        .callbacks = {
+            .collect = collectItems,
+            .on_clicked = onAppClicked,
+            .on_long_pressed = nullptr,
+            .on_key = nullptr,
+            .resolve_image = nullptr,
+            .resolve_icon = nullptr,
+            .on_page_changed = nullptr,
+            .on_tiles_cleared = onTilesCleared,
+            .user_data = ctx,
+        },
+        .paging = getSystemBarsPaging(),
+        .page = 0,
+    };
+    ctx->grid = lvgl_tile_grid_create(parent, &config);
+    if (ctx->grid == nullptr) {
+        LOG_E(TAG, "Could not create Metro app grid");
+        return;
+    }
+    ctx->widgetsExist = true;
 }
 
-void destroyWidgets(void*) {
-    // Widgets are owned by the window manager and are destroyed with the window.
+void destroyWidgets(void* userData) {
+    auto* ctx = static_cast<Context*>(userData);
+    ctx->widgetsExist = false;
+    ctx->grid = nullptr;
 }
+
+void loadInitialLauncherData(void*) {
+    tt::app::launcher::loadFavourites(nullptr);
+    tt::app::launcher::loadPackageIcons(nullptr);
+}
+
+void reloadPackageIcons(void*) {
+    tt::app::launcher::loadPackageIcons(nullptr);
+}
+
+} // namespace
 
 int32_t appMain(int, char**) {
-    Context context {};
-    context.appInstanceId = app_scheduler_current_app_id();
+    Context ctx;
+    ctx.appInstanceId = app_scheduler_current_app_id();
 
     TaskEventGroup eventGroup {};
     task_event_group_construct(&eventGroup);
-    AppEventSubscription subscription {};
-    check(app_event_subscribe(&subscription, &eventGroup) == ERROR_NONE);
+    ctx.eventGroup = &eventGroup;
 
-    const WindowId window = window_manager_create_ext(context.appInstanceId, createWidgets, destroyWidgets, &context);
+    AppEventSubscription appSubscription {};
+    check(app_event_subscribe(&appSubscription, &eventGroup) == ERROR_NONE);
+
+    FileOpsSubscription fileOpsSubscription {};
+    file_ops_tag(&fileOpsSubscription, "Pocket Launcher");
+    check(file_ops_subscribe(&fileOpsSubscription, &eventGroup) == ERROR_NONE);
+    check(task_event_group_claim_bit(&eventGroup, &ctx.packagesChangedBit) == ERROR_NONE);
+    check(app_manager_add_package_listener(onPackagesChanged, &ctx) == ERROR_NONE);
+
+    WindowId window = 0;
+    bool windowCreated = false;
+    check(file_ops_queue(loadInitialLauncherData, nullptr, &fileOpsSubscription) == ERROR_NONE);
 
     bool shouldClose = false;
     while (!shouldClose) {
         task_event_group_wait_any(&eventGroup, nullptr, portMAX_DELAY);
+
+        if (!windowCreated && file_ops_poll(&fileOpsSubscription) == ERROR_NONE) {
+            window = window_manager_create_ext(ctx.appInstanceId, createWidgets, destroyWidgets, &ctx);
+            windowCreated = true;
+        }
+
+        if (ctx.packagesChanged.exchange(false) && !ctx.iconsReloading) {
+            if (file_ops_queue(reloadPackageIcons, nullptr, &fileOpsSubscription) == ERROR_NONE) {
+                ctx.iconsReloading = true;
+            } else {
+                LOG_E(TAG, "Could not queue package icon refresh");
+            }
+        }
+
+        if (windowCreated && ctx.iconsReloading && file_ops_poll(&fileOpsSubscription) == ERROR_NONE) {
+            ctx.iconsReloading = false;
+            lvgl_lock();
+            if (ctx.widgetsExist && ctx.grid != nullptr) {
+                lvgl_tile_grid_request_repopulate(ctx.grid, true);
+            }
+            lvgl_unlock();
+        }
+
         AppEvent event {};
-        while (app_event_poll(&subscription, &event) == ERROR_NONE) {
+        while (app_event_poll(&appSubscription, &event) == ERROR_NONE) {
             if (event.type == APP_EVENT_CLOSE) {
                 shouldClose = true;
                 break;
@@ -128,20 +186,24 @@ int32_t appMain(int, char**) {
         }
     }
 
-    window_manager_remove(window);
-    check(app_event_unsubscribe(&subscription) == ERROR_NONE);
+    app_manager_remove_package_listener(onPackagesChanged, &ctx);
+    if (windowCreated) {
+        window_manager_remove(window);
+    }
+    tt::app::launcher::releaseRetiredAppIcons();
+    check(file_ops_unsubscribe(&fileOpsSubscription) == ERROR_NONE);
+    check(app_event_unsubscribe(&appSubscription) == ERROR_NONE);
     task_event_group_destruct(&eventGroup);
     return 0;
 }
-} // namespace
+
+} // namespace tt::app::pocketlauncher
 
 extern const ::AppManifest manifest = {
     .id = "tactility.pocketlauncher",
     .name = "Pocket Launcher",
     .category = APP_CATEGORY_SYSTEM,
-    .location = { APP_LOCATION_MEMORY, reinterpret_cast<void*>(appMain) },
+    .location = { APP_LOCATION_MEMORY, reinterpret_cast<void*>(tt::app::pocketlauncher::appMain) },
     .flags = 0,
     .stack = {}
 };
-
-} // namespace tt::app::pocketlauncher
