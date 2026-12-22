@@ -3,6 +3,7 @@
 #include <Tactility/app/App.h>
 #include <Tactility/app/AppManifest.h>
 #include <Tactility/app/AppRegistration.h>
+#include <Tactility/lvgl_module.h>
 #include <lvgl.h>
 #include <memory>
 #include <vector>
@@ -23,7 +24,7 @@ public:
 
         auto* title = lv_label_create(parent);
         lv_label_set_text(title, "POCKET");
-        lv_obj_set_style_text_font(title, lv_theme_get_font_large(parent), LV_STATE_DEFAULT);
+        lv_obj_set_style_text_font(title, lvgl_get_text_font(FONT_SIZE_LARGE), LV_STATE_DEFAULT);
         auto* subtitle = lv_label_create(parent);
         lv_label_set_text(subtitle, "Aplicativos");
 
