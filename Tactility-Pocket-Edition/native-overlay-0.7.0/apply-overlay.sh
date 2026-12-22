@@ -18,6 +18,32 @@ mkdir -p "$APP_DIR/pocketlauncher" "$APP_DIR/pocketcalculator" "$APP_DIR/pocketc
 install -m 0644 "$OVERLAY/pocketlauncher/PocketLauncher.cpp" "$APP_DIR/pocketlauncher/"
 install -m 0644 "$OVERLAY/pocketcalculator/PocketCalculator.cpp" "$APP_DIR/pocketcalculator/"
 install -m 0644 "$OVERLAY/pocketconverter/PocketConverter.cpp" "$APP_DIR/pocketconverter/"
+
+# Reuse Tactility's existing SNTP service and timezone preferences.
+python3 - "$TARGET/Tactility/Source/network/Ntp.cpp" "$TARGET/Tactility/Source/settings/time.cpp" <<'PY'
+from pathlib import Path
+import sys
+ntp = Path(sys.argv[1]); time = Path(sys.argv[2])
+n = ntp.read_text()
+old_ntp = 'esp_sntp_config_t config = ESP_NETIF_SNTP_DEFAULT_CONFIG("time.cloudflare.com");'
+new_ntp = 'esp_sntp_config_t config = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.br");'
+if old_ntp in n:
+    n = n.replace(old_ntp, new_ntp, 1)
+elif new_ntp not in n:
+    raise SystemExit("NTP anchor not found; refusing to patch an unknown source revision.")
+ntp.write_text(n)
+t = time.read_text()
+old_name = 'return "Europe/Amsterdam";'
+new_name = 'return "America/Sao_Paulo";'
+old_code = 'return "CET-1CEST,M3.5.0,M10.5.0/3";  // Default: Europe/Amsterdam'
+new_code = 'return "<-03>3";  // Default: America/Sao_Paulo'
+if old_name in t and old_code in t:
+    t = t.replace(old_name, new_name, 1).replace(old_code, new_code, 1)
+elif new_name not in t or new_code not in t:
+    raise SystemExit("Timezone defaults not found; refusing to patch an unknown source revision.")
+time.write_text(t)
+PY
+
 python3 - "$REGISTRY" <<'PY'
 from pathlib import Path
 import sys
