@@ -10,7 +10,7 @@ APP_DIR="$TARGET/Tactility/Source/app"
 grep -Fq 'namespace notes { extern const AppManifest manifest; }' "$REGISTRY" || { echo "Fonte incompatível: declaração Notes não encontrada." >&2; exit 1; }
 grep -Fq 'addAppManifest(app::notes::manifest);' "$REGISTRY" || { echo "Fonte incompatível: registro Notes não encontrado." >&2; exit 1; }
 for app in pocketlauncher pocketcalculator pocketconverter; do
-  [[ -f "$OVERLAY/$app/"*".cpp" ]] || { echo "Fonte ausente para $app" >&2; exit 1; }
+  compgen -G "$OVERLAY/$app/*.cpp" >/dev/null || { echo "Fonte ausente para $app" >&2; exit 1; }
   grep -Fq "namespace $app { extern const AppManifest manifest; }" "$REGISTRY" && { echo "$app já registrado; integração abortada." >&2; exit 1; }
   grep -Fq "addAppManifest(app::$app::manifest);" "$REGISTRY" && { echo "$app já registrado; integração abortada." >&2; exit 1; }
 done
