@@ -93,3 +93,8 @@ See [`gallery-music-integration.md`](gallery-music-integration.md) for the verif
 The first firmware-source overlay is now in [`native-overlay/`](native-overlay/README.md). It adds a native Metro launcher translation unit and the small `InitApps.cpp` registration patch. The launcher reuses the system Notes and Files apps; Gallery remains visibly marked as in development until its storage path and file-viewer invocation are verified for the Guition profile. These files are intended to live inside the Tactility source tree and compile with the firmware, not be installed as external packages.
 
 The overlay is based on upstream Tactility commit `d74f66b122ae5fb00aca39dbcc0127c4f9025afb`. It has not yet been compiled against the Guition-specific source revision or flashed to hardware. Do not set `launcherAppId=tactility.pocketlauncher` until that validation passes; retain the stock launcher as recovery.
+
+
+### Native firmware apps
+
+The `native-overlay/` directory now contains the first in-firmware app sources: Pocket Launcher, Calculator, and Unit Converter, plus an `InitApps.cpp` registration patch. They are C++ app manifests intended to compile as part of the Tactility firmware source tree. See [native overlay instructions](native-overlay/README.md) for the integration map and hardware-dependent items still awaiting the exact Guition source revision.
