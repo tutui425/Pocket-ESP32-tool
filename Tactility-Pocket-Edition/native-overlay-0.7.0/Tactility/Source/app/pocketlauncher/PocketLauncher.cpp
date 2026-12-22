@@ -137,7 +137,8 @@ class PocketLauncherApp final : public App {
             if (appManifest->appId == "PocketLauncher") continue;
             const bool validCategory =
                 appManifest->appCategory == Category::User ||
-                appManifest->appCategory == Category::System ||\n                appManifest->appCategory == Category::Settings;
+                appManifest->appCategory == Category::System ||
+                appManifest->appCategory == Category::Settings;
             const bool visible = (appManifest->appFlags & AppManifest::Flags::Hidden) == 0u;
             if (validCategory && visible) addTile(grid, appManifest);
         }
