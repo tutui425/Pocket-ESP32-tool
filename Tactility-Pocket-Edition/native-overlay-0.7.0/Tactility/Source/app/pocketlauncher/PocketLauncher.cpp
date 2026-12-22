@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Pocket Edition launcher and phone-style lock screen for Tactility 0.7.0.
+// Pocket Edition launcher and pattern lock screen for Tactility 0.7.0.
+#include <Tactility/Preferences.h>
 #include <Tactility/app/App.h>
 #include <Tactility/app/AppContext.h>
 #include <Tactility/app/AppManifest.h>
@@ -10,6 +11,8 @@
 
 #include <lvgl.h>
 #include <algorithm>
+#include <array>
+#include <cstdint>
 #include <ctime>
 #include <memory>
 #include <string>
@@ -18,9 +21,23 @@
 namespace tt::app::pocketlauncher {
 
 namespace {
+constexpr const char* PREF_NAMESPACE = "pocket_lock";
+constexpr const char* PREF_PATTERN_HASH = "pattern";
+constexpr size_t MAX_PATTERN_POINTS = 9;
+
 struct TileContext {
     std::shared_ptr<AppManifest> manifest;
 };
+
+uint32_t patternHash(const std::vector<uint8_t>& pattern) {
+    // FNV-1a over the ordered point sequence; the pattern itself is never stored.
+    uint32_t hash = 2166136261u;
+    for (const auto point : pattern) {
+        hash ^= static_cast<uint32_t>(point + 1u);
+        hash *= 16777619u;
+    }
+    return hash;
+}
 
 void onAppPressed(lv_event_t* event) {
     const auto* context = static_cast<const TileContext*>(lv_event_get_user_data(event));
@@ -52,39 +69,182 @@ void addTile(lv_obj_t* parent, const std::shared_ptr<AppManifest>& manifest) {
 
 class PocketLauncherApp final : public App {
     lv_obj_t* root = nullptr;
+    lv_obj_t* patternArea = nullptr;
+    lv_obj_t* patternLine = nullptr;
+    std::array<lv_obj_t*, 9> dots{};
+    std::array<lv_point_t, 9> linePoints{};
+    std::vector<uint8_t> currentPattern;
+    std::vector<uint8_t> firstPattern;
+    uint32_t savedPatternHash = 0;
+    uint8_t failedAttempts = 0;
     bool unlocked = false;
-    bool trackingSwipe = false;
-    lv_point_t swipeStart{0, 0};
+    bool trackingPattern = false;
+    bool setupMode = false;
+    bool confirmMode = false;
+    bool hasSavedPattern = false;
+    std::string statusText;
 
-    static void onLockGesture(lv_event_t* event) {
-        auto* self = static_cast<PocketLauncherApp*>(lv_event_get_user_data(event));
-        if (self == nullptr || self->root == nullptr || self->unlocked) return;
-        const auto code = lv_event_get_code(event);
-        auto* indev = lv_indev_get_act();
-        if (indev == nullptr) return;
-        lv_point_t point{};
-        lv_indev_get_point(indev, &point);
-        if (code == LV_EVENT_PRESSED) {
-            self->trackingSwipe = true;
-            self->swipeStart = point;
-        } else if (code == LV_EVENT_RELEASED && self->trackingSwipe) {
-            self->trackingSwipe = false;
-            const lv_coord_t dx = point.x - self->swipeStart.x;
-            const lv_coord_t dy = point.y - self->swipeStart.y;
-            // Require a deliberate upward swipe; ignore ordinary taps.
-            if (dy < -90 && LV_ABS(dy) > LV_ABS(dx)) {
-                self->unlocked = true;
-                self->buildHome();
+    void clearPattern() {
+        currentPattern.clear();
+        linePoints.fill(lv_point_t{0, 0});
+        if (patternLine != nullptr) {
+            lv_line_set_points(patternLine, linePoints.data(), 0);
+        }
+        for (auto* dot : dots) {
+            if (dot != nullptr) {
+                lv_obj_set_style_bg_color(dot, lv_color_hex(0xD7E7F5), LV_STATE_DEFAULT);
             }
         }
     }
 
+    void appendPatternPoint(uint8_t index) {
+        if (index >= dots.size() || currentPattern.size() >= MAX_PATTERN_POINTS) return;
+        if (std::find(currentPattern.begin(), currentPattern.end(), index) != currentPattern.end()) return;
+        currentPattern.push_back(index);
+        lv_obj_set_style_bg_color(dots[index], lv_color_hex(0x35B8FF), LV_STATE_DEFAULT);
+        lv_point_t point{};
+        lv_obj_get_center(dots[index], &point);
+        lv_area_t area{};
+        lv_obj_get_coords(patternArea, &area);
+        linePoints[currentPattern.size() - 1] = {
+            static_cast<lv_coord_t>(point.x - area.x1),
+            static_cast<lv_coord_t>(point.y - area.y1)
+        };
+        lv_line_set_points(patternLine, linePoints.data(), static_cast<uint16_t>(currentPattern.size()));
+    }
+
+    void collectPointFromTouch() {
+        if (patternArea == nullptr) return;
+        auto* indev = lv_indev_get_act();
+        if (indev == nullptr) return;
+        lv_point_t point{};
+        lv_indev_get_point(indev, &point);
+        lv_area_t area{};
+        lv_obj_get_coords(patternArea, &area);
+        const int32_t width = area.x2 - area.x1 + 1;
+        const int32_t height = area.y2 - area.y1 + 1;
+        if (point.x < area.x1 || point.x > area.x2 || point.y < area.y1 || point.y > area.y2) return;
+        const int32_t col = std::clamp((point.x - area.x1) * 3 / width, 0, 2);
+        const int32_t row = std::clamp((point.y - area.y1) * 3 / height, 0, 2);
+        appendPatternPoint(static_cast<uint8_t>(row * 3 + col));
+    }
+
+    static void onPatternTouch(lv_event_t* event) {
+        auto* self = static_cast<PocketLauncherApp*>(lv_event_get_user_data(event));
+        if (self == nullptr) return;
+        const auto code = lv_event_get_code(event);
+        if (code == LV_EVENT_PRESSED) {
+            self->trackingPattern = true;
+            self->clearPattern();
+            self->collectPointFromTouch();
+        } else if (code == LV_EVENT_PRESSING && self->trackingPattern) {
+            self->collectPointFromTouch();
+        } else if (code == LV_EVENT_RELEASED && self->trackingPattern) {
+            self->trackingPattern = false;
+            self->finishPattern();
+        }
+    }
+
+    void finishPattern() {
+        if (currentPattern.size() < 4) {
+            statusText = "Use pelo menos 4 pontos";
+            clearPattern();
+            buildLockScreen();
+            return;
+        }
+        const uint32_t candidate = patternHash(currentPattern);
+        if (setupMode) {
+            if (!confirmMode) {
+                firstPattern = currentPattern;
+                confirmMode = true;
+                statusText = "Desenhe novamente para confirmar";
+                buildLockScreen();
+                return;
+            }
+            if (currentPattern == firstPattern) {
+                tt::Preferences preferences(PREF_NAMESPACE);
+                preferences.putInt32(PREF_PATTERN_HASH, static_cast<int32_t>(candidate));
+                savedPatternHash = candidate;
+                hasSavedPattern = true;
+                setupMode = false;
+                confirmMode = false;
+                firstPattern.clear();
+                statusText = "Padrao configurado";
+                buildLockScreen();
+            } else {
+                confirmMode = false;
+                firstPattern.clear();
+                statusText = "Os padroes nao coincidem. Tente novamente";
+                buildLockScreen();
+            }
+            return;
+        }
+        if (hasSavedPattern && candidate == savedPatternHash) {
+            unlocked = true;
+            failedAttempts = 0;
+            buildHome();
+        } else {
+            ++failedAttempts;
+            statusText = failedAttempts >= 5
+                ? "Muitas tentativas. Aguarde e tente novamente"
+                : "Padrao incorreto";
+            if (failedAttempts >= 5) failedAttempts = 0;
+            buildLockScreen();
+        }
+    }
+
+    void addPatternInput() {
+        auto* prompt = lv_label_create(root);
+        lv_label_set_text(prompt, setupMode
+            ? (confirmMode ? "Confirme seu padrao" : "Crie um padrao de desbloqueio")
+            : "Desenhe seu padrao");
+        lv_obj_set_style_text_color(prompt, lv_color_white(), LV_STATE_DEFAULT);
+
+        patternArea = lv_obj_create(root);
+        lv_obj_set_size(patternArea, 228, 228);
+        lv_obj_clear_flag(patternArea, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_style_bg_opa(patternArea, LV_OPA_TRANSP, LV_STATE_DEFAULT);
+        lv_obj_set_style_border_width(patternArea, 0, LV_STATE_DEFAULT);
+        lv_obj_set_style_pad_all(patternArea, 0, LV_STATE_DEFAULT);
+
+        patternLine = lv_line_create(patternArea);
+        lv_obj_set_size(patternLine, LV_PCT(100), LV_PCT(100));
+        lv_obj_set_style_line_width(patternLine, 5, LV_STATE_DEFAULT);
+        lv_obj_set_style_line_color(patternLine, lv_color_hex(0x35B8FF), LV_STATE_DEFAULT);
+        lv_obj_set_style_line_rounded(patternLine, true, LV_STATE_DEFAULT);
+        lv_obj_add_flag(patternLine, LV_OBJ_FLAG_IGNORE_LAYOUT);
+        lv_obj_move_background(patternLine);
+
+        for (uint8_t index = 0; index < 9; ++index) {
+            auto* dot = lv_obj_create(patternArea);
+            dots[index] = dot;
+            lv_obj_set_size(dot, 22, 22);
+            lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, LV_STATE_DEFAULT);
+            lv_obj_set_style_bg_color(dot, lv_color_hex(0xD7E7F5), LV_STATE_DEFAULT);
+            lv_obj_set_style_border_width(dot, 2, LV_STATE_DEFAULT);
+            lv_obj_set_style_border_color(dot, lv_color_hex(0x50B8FF), LV_STATE_DEFAULT);
+            lv_obj_set_pos(dot, 25 + (index % 3) * 78, 25 + (index / 3) * 78);
+            lv_obj_clear_flag(dot, LV_OBJ_FLAG_CLICKABLE);
+        }
+        lv_obj_add_flag(patternArea, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(patternArea, onPatternTouch, LV_EVENT_PRESSED, this);
+        lv_obj_add_event_cb(patternArea, onPatternTouch, LV_EVENT_PRESSING, this);
+        lv_obj_add_event_cb(patternArea, onPatternTouch, LV_EVENT_RELEASED, this);
+
+        auto* status = lv_label_create(root);
+        lv_label_set_text(status, statusText.empty() ? "Conecte pelo menos 4 pontos" : statusText.c_str());
+        lv_obj_set_style_text_color(status, lv_color_hex(0xD5DEE7), LV_STATE_DEFAULT);
+    }
+
     void buildLockScreen() {
         lv_obj_clean(root);
+        patternArea = nullptr;
+        patternLine = nullptr;
+        dots.fill(nullptr);
         lv_obj_set_flex_flow(root, LV_FLEX_FLOW_COLUMN);
         lv_obj_set_flex_align(root, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        lv_obj_set_style_pad_all(root, 18, LV_STATE_DEFAULT);
-        lv_obj_set_style_pad_row(root, 12, LV_STATE_DEFAULT);
+        lv_obj_set_style_pad_all(root, 12, LV_STATE_DEFAULT);
+        lv_obj_set_style_pad_row(root, 8, LV_STATE_DEFAULT);
         lv_obj_set_style_bg_color(root, lv_color_hex(0x08182E), LV_STATE_DEFAULT);
         lv_obj_set_style_bg_grad_color(root, lv_color_hex(0x102E49), LV_STATE_DEFAULT);
         lv_obj_set_style_bg_grad_dir(root, LV_GRAD_DIR_VER, LV_STATE_DEFAULT);
@@ -96,61 +256,38 @@ class PocketLauncherApp final : public App {
         char dateText[48] = "Bem-vindo";
         if (localTime.tm_year >= (2025 - 1900)) {
             std::strftime(clockText, sizeof(clockText), "%H:%M", &localTime);
-            std::strftime(dateText, sizeof(dateText), "%A, %d de %B", &localTime);
+            std::strftime(dateText, sizeof(dateText), "%d/%m/%Y", &localTime);
         }
-
         auto* clock = lv_label_create(root);
         lv_label_set_text(clock, clockText);
         lv_obj_set_style_text_font(clock, lvgl_get_text_font(FONT_SIZE_LARGE), LV_STATE_DEFAULT);
         lv_obj_set_style_text_color(clock, lv_color_white(), LV_STATE_DEFAULT);
-
         auto* date = lv_label_create(root);
         lv_label_set_text(date, dateText);
         lv_obj_set_style_text_color(date, lv_color_hex(0xD5DEE7), LV_STATE_DEFAULT);
 
-        auto* spacer = lv_obj_create(root);
-        lv_obj_set_size(spacer, 1, 34);
-        lv_obj_set_style_bg_opa(spacer, LV_OPA_TRANSP, LV_STATE_DEFAULT);
-        lv_obj_set_style_border_width(spacer, 0, LV_STATE_DEFAULT);
+        if (!hasSavedPattern) {
+            setupMode = true;
+            confirmMode = false;
+            if (statusText.empty()) statusText = "Configure um padrao para proteger o aparelho";
+        }
+        addPatternInput();
 
-        auto* brand = lv_label_create(root);
-        lv_label_set_text(brand, "POCKET EDITION");
-        lv_obj_set_style_text_color(brand, lv_color_hex(0x50B8FF), LV_STATE_DEFAULT);
-
-        auto* arrow = lv_label_create(root);
-        lv_label_set_text(arrow, "▲");
-        lv_obj_set_style_text_font(arrow, lvgl_get_text_font(FONT_SIZE_LARGE), LV_STATE_DEFAULT);
-        lv_obj_set_style_text_color(arrow, lv_color_hex(0x50B8FF), LV_STATE_DEFAULT);
-
-        auto* unlock = lv_btn_create(root);
-        lv_obj_set_width(unlock, LV_PCT(90));
-        lv_obj_set_height(unlock, 52);
-        lv_obj_set_style_radius(unlock, 26, LV_STATE_DEFAULT);
-        lv_obj_set_style_bg_color(unlock, lv_color_hex(0x0078D7), LV_STATE_DEFAULT);
-        lv_obj_add_flag(unlock, LV_OBJ_FLAG_CLICKABLE);
-        auto* label = lv_label_create(unlock);
-        lv_label_set_text(label, "Deslize para cima");
-        lv_obj_center(label);
-
-        // Transparent full-screen hit target captures the swipe anywhere.
-        auto* gestureArea = lv_obj_create(root);
-        lv_obj_set_size(gestureArea, LV_PCT(100), LV_PCT(100));
-        lv_obj_set_style_bg_opa(gestureArea, LV_OPA_TRANSP, LV_STATE_DEFAULT);
-        lv_obj_set_style_border_width(gestureArea, 0, LV_STATE_DEFAULT);
-        lv_obj_set_style_pad_all(gestureArea, 0, LV_STATE_DEFAULT);
-        lv_obj_clear_flag(gestureArea, LV_OBJ_FLAG_SCROLLABLE);
-        lv_obj_add_flag(gestureArea, LV_OBJ_FLAG_CLICKABLE);
-        // Keep the hit target out of the root flex layout; otherwise it is
-        // placed after the clock and can end up below the visible screen.
-        lv_obj_add_flag(gestureArea, LV_OBJ_FLAG_FLOATING);
-        lv_obj_set_pos(gestureArea, 0, 0);
-        lv_obj_move_foreground(gestureArea);
-        lv_obj_add_event_cb(gestureArea, onLockGesture, LV_EVENT_PRESSED, this);
-        lv_obj_add_event_cb(gestureArea, onLockGesture, LV_EVENT_RELEASED, this);
+        auto* reset = lv_btn_create(root);
+        lv_obj_set_size(reset, 180, 34);
+        lv_obj_set_style_bg_color(reset, lv_color_hex(0x0078D7), LV_STATE_DEFAULT);
+        auto* resetLabel = lv_label_create(reset);
+        lv_label_set_text(resetLabel, "Limpar desenho");
+        lv_obj_center(resetLabel);
+        lv_obj_add_event_cb(reset, [](lv_event_t* event) {
+            auto* self = static_cast<PocketLauncherApp*>(lv_event_get_user_data(event));
+            if (self != nullptr) self->clearPattern();
+        }, LV_EVENT_CLICKED, this);
     }
 
     void buildHome() {
         lv_obj_clean(root);
+        patternArea = nullptr;
         lv_obj_set_style_bg_color(root, lv_color_black(), LV_STATE_DEFAULT);
         lv_obj_set_flex_flow(root, LV_FLEX_FLOW_COLUMN);
         lv_obj_set_style_pad_all(root, 10, LV_STATE_DEFAULT);
@@ -159,7 +296,6 @@ class PocketLauncherApp final : public App {
         auto* title = lv_label_create(root);
         lv_label_set_text(title, "POCKET");
         lv_obj_set_style_text_font(title, lvgl_get_text_font(FONT_SIZE_LARGE), LV_STATE_DEFAULT);
-
         auto* subtitle = lv_label_create(root);
         lv_label_set_text(subtitle, "Aplicativos");
 
@@ -172,9 +308,7 @@ class PocketLauncherApp final : public App {
         lv_obj_set_style_pad_column(grid, 8, LV_STATE_DEFAULT);
 
         auto manifests = getAppManifests();
-        manifests.erase(
-            std::remove(manifests.begin(), manifests.end(), nullptr),
-            manifests.end());
+        manifests.erase(std::remove(manifests.begin(), manifests.end(), nullptr), manifests.end());
         std::ranges::sort(manifests, SortAppManifestByName);
         for (const auto& appManifest : manifests) {
             if (appManifest->appId == "PocketLauncher") continue;
@@ -189,8 +323,11 @@ class PocketLauncherApp final : public App {
 
 public:
     void onCreate(AppContext&) override {
-        // Preserve the stock first-run setup experience.
         if (!setup::isCompleted()) setup::start();
+        tt::Preferences preferences(PREF_NAMESPACE);
+        int32_t storedHash = 0;
+        hasSavedPattern = preferences.optInt32(PREF_PATTERN_HASH, storedHash);
+        if (hasSavedPattern) savedPatternHash = static_cast<uint32_t>(storedHash);
     }
 
     void onShow(AppContext&, lv_obj_t* parent) override {
