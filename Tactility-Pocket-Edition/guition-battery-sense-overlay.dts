@@ -1,0 +1,28 @@
+/*
+ * PROPOSED DEVICE-TREE FRAGMENT ONLY.
+ *
+ * This is an integration reference for a Tactility revision that includes
+ * the generic battery-sense driver/binding. Do NOT blindly paste into a
+ * board DTS: first verify the exact Guition board profile, ADC node label,
+ * ADC binding, GPIO ownership and Tactility version.
+ *
+ * JC3248W535C: GPIO5 = ADC1_CH4, battery divider R26=33k (top),
+ * R27=100k (bottom), ratio 1.33.
+ *
+ * This fragment does not alter display/touch hardware or drivers.
+ */
+#include <tactility/bindings/esp32_adc_oneshot.h>
+#include <tactility/bindings/battery_sense.h>
+
+/* Merge the channel into the board's existing ADC controller; do not create
+ * a duplicate adc0 node if the profile already defines one. */
+adc0 {
+    channels = <ADC_CHANNEL_4 ADC_ATTEN_DB_12 ADC_BITWIDTH_DEFAULT>;
+};
+
+battery-sense {
+    compatible = "battery-sense";
+    io-channel = <&adc0 0>;
+    reference-voltage-mv = <3300>; /* provisional; verify ADC calibration */
+    multiplier = <1330>;           /* Vbat = Vadc * 1.330 */
+};
