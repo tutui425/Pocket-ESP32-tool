@@ -21,7 +21,7 @@ A fonte fornecida é Tactility 0.7.0 e possui perfil para Guition JC3248W535C. O
 | Componente | Estado atual | Próximo critério de aceite |
 |---|---|---|
 | Pocket Launcher 0.7.0 | Fonte C++ adicionada e registro integrado via script | Compilar, abrir no display e testar navegação/toque |
-| Descoberta de apps | Enumera `getAppManifests()`; inclui apps externos já registrados durante boot | Testar apps internos/externos e implementar atualização live após install/uninstall |
+| Descoberta de apps | Enumera `getAppManifests()` a cada exibição; inclui apps externos registrados durante boot e reflete install/uninstall ao retornar do App Hub | Testar apps internos/externos e implementar atualização live após install/uninstall |
 | Calculadora | Código existente usa API incompatível; ainda não portada para 0.7.0 | Reescrever usando `App`/`AppManifest` 0.7.0 e compilar |
 | Conversor | Código existente usa API incompatível; ainda não portado para 0.7.0 | Reescrever usando API 0.7.0 e testar conversões |
 | Notes / Files | Apps nativos presentes na fonte 0.7.0 | Confirmar no build Guition |
