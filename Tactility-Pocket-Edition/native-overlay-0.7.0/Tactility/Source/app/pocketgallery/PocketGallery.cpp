@@ -15,8 +15,11 @@
 
 namespace tt::app::pocketgallery {
 
+class PocketGalleryApp;
+
 namespace {
 struct GalleryEntry {
+    PocketGalleryApp* owner;
     std::string path;
     bool directory;
 };
@@ -54,14 +57,11 @@ class PocketGalleryApp final : public App {
     }
 
     static void onEntryPressed(lv_event_t* event) {
-        auto* self = static_cast<PocketGalleryApp*>(lv_event_get_user_data(event));
-        auto* entry = static_cast<GalleryEntry*>(
-            lv_event_get_user_data(event) == nullptr ? nullptr :
-            lv_obj_get_user_data(lv_event_get_target_obj(event)));
-        if (self == nullptr || entry == nullptr) return;
+        auto* entry = static_cast<GalleryEntry*>(lv_event_get_user_data(event));
+        if (entry == nullptr || entry->owner == nullptr) return;
         if (entry->directory) {
-            self->currentPath = entry->path;
-            self->refresh();
+            entry->owner->currentPath = entry->path;
+            entry->owner->refresh();
         } else {
             imageviewer::start(entry->path);
         }
@@ -86,10 +86,9 @@ class PocketGalleryApp final : public App {
         lv_obj_set_width(label, LV_PCT(100));
         lv_obj_center(label);
 
-        auto* context = new GalleryEntry{path, directory};
-        lv_obj_set_user_data(button, context);
+        auto* context = new GalleryEntry{this, path, directory};
         lv_obj_add_event_cb(button, deleteEntryContext, LV_EVENT_DELETE, context);
-        lv_obj_add_event_cb(button, onEntryPressed, LV_EVENT_CLICKED, this);
+        lv_obj_add_event_cb(button, onEntryPressed, LV_EVENT_CLICKED, context);
     }
 
     void refresh() {
