@@ -20,8 +20,10 @@ cmake = board / "CMakeLists.txt"
 boot = target / "Tactility/Source/app/boot/Boot.cpp"
 power_h = root / "Devices/guition-jc3248w535c/Source/devices/Power.h"
 power_cpp = root / "Devices/guition-jc3248w535c/Source/devices/Power.cpp"
+power_button_h = root / "Devices/guition-jc3248w535c/Source/devices/PowerButton.h"
+power_button_cpp = root / "Devices/guition-jc3248w535c/Source/devices/PowerButton.cpp"
 
-for path in (config, cmake, boot, power_h, power_cpp):
+for path in (config, cmake, boot, power_h, power_cpp, power_button_h, power_button_cpp):
     if not path.is_file():
         raise SystemExit(f"Arquivo obrigatório ausente: {path}")
 
@@ -30,7 +32,7 @@ cmake_text = cmake.read_text()
 boot_text = boot.read_text()
 
 old_include = '#include "devices/Display.h"'
-new_include = old_include + '\n#include "devices/Power.h"'
+new_include = old_include + '\n#include "devices/Power.h"\n#include "devices/PowerButton.h"'
 old_device = '        createDisplay(),'
 new_device = old_device + '\n        createPower(),'
 if old_include in config_text and old_device in config_text:
@@ -74,6 +76,16 @@ if include_anchor in boot_text and '#include <Tactility/app/setup/Setup.h>' not 
     boot_text = boot_text.replace(include_anchor, include_new, 1)
 
 # Write only after every anchor has been validated.
+old_init = 'static bool initBoot() {\n    return driver::pwmbacklight::init(GPIO_NUM_1);\n}'
+new_init = '''static bool initBoot() {
+    if (!driver::pwmbacklight::init(GPIO_NUM_1)) return false;
+    return initPocketPowerButton();
+}'''
+if old_init in config_text:
+    config_text = config_text.replace(old_init, new_init, 1)
+elif 'return initPocketPowerButton();' not in config_text:
+    raise SystemExit("Âncora initBoot inesperada; nenhum arquivo alterado.")
+
 (config).write_text(config_text)
 (cmake).write_text(cmake_text)
 (boot).write_text(boot_text)
@@ -81,6 +93,8 @@ dest = board / "Source/devices"
 dest.mkdir(parents=True, exist_ok=True)
 (dest / "Power.h").write_text(power_h.read_text())
 (dest / "Power.cpp").write_text(power_cpp.read_text())
+(dest / "PowerButton.h").write_text(power_button_h.read_text())
+(dest / "PowerButton.cpp").write_text(power_button_cpp.read_text())
 print("Guition PowerDevice registrado em GPIO5/ADC1_CH4.")
 print("Pocket Launcher selecionado como home após a configuração inicial.")
 print("Statusbar e app Power nativos passam a receber métricas de bateria.")
