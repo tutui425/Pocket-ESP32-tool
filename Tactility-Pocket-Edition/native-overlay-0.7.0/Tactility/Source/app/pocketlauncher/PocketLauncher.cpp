@@ -53,6 +53,31 @@ void addTile(lv_obj_t* parent, const std::shared_ptr<AppManifest>& manifest) {
 class PocketLauncherApp final : public App {
     lv_obj_t* root = nullptr;
     bool unlocked = false;
+    bool trackingSwipe = false;
+    lv_point_t swipeStart{0, 0};
+
+    static void onLockGesture(lv_event_t* event) {
+        auto* self = static_cast<PocketLauncherApp*>(lv_event_get_user_data(event));
+        if (self == nullptr || self->root == nullptr || self->unlocked) return;
+        const auto code = lv_event_get_code(event);
+        auto* indev = lv_indev_get_act();
+        if (indev == nullptr) return;
+        lv_point_t point{};
+        lv_indev_get_point(indev, &point);
+        if (code == LV_EVENT_PRESSED) {
+            self->trackingSwipe = true;
+            self->swipeStart = point;
+        } else if (code == LV_EVENT_RELEASED && self->trackingSwipe) {
+            self->trackingSwipe = false;
+            const lv_coord_t dx = point.x - self->swipeStart.x;
+            const lv_coord_t dy = point.y - self->swipeStart.y;
+            // Require a deliberate upward swipe; ignore ordinary taps.
+            if (dy < -90 && LV_ABS(dy) > LV_ABS(dx)) {
+                self->unlocked = true;
+                self->buildHome();
+            }
+        }
+    }
 
     void buildLockScreen() {
         lv_obj_clean(root);
@@ -90,20 +115,25 @@ class PocketLauncherApp final : public App {
         lv_label_set_text(hint, "POCKET EDITION");
         lv_obj_set_style_text_color(hint, lv_color_hex(0x50B8FF), LV_STATE_DEFAULT);
 
+        auto* hint = lv_label_create(root);
+        lv_label_set_text(hint, "▲");
+        lv_obj_set_style_text_font(hint, lvgl_get_text_font(FONT_SIZE_LARGE), LV_STATE_DEFAULT);
+        lv_obj_set_style_text_color(hint, lv_color_hex(0x50B8FF), LV_STATE_DEFAULT);
+
         auto* unlock = lv_btn_create(root);
         lv_obj_set_width(unlock, LV_PCT(90));
         lv_obj_set_height(unlock, 52);
         lv_obj_set_style_radius(unlock, 26, LV_STATE_DEFAULT);
         lv_obj_set_style_bg_color(unlock, lv_color_hex(0x0078D7), LV_STATE_DEFAULT);
+        lv_obj_add_flag(unlock, LV_OBJ_FLAG_CLICKABLE);
         auto* label = lv_label_create(unlock);
-        lv_label_set_text(label, "Deslize para desbloquear");
+        lv_label_set_text(label, "Deslize para cima");
         lv_obj_center(label);
-        lv_obj_add_event_cb(unlock, [](lv_event_t* event) {
-            auto* self = static_cast<PocketLauncherApp*>(lv_event_get_user_data(event));
-            if (self == nullptr || self->root == nullptr) return;
-            self->unlocked = true;
-            self->buildHome();
-        }, LV_EVENT_CLICKED, this);
+
+        // The gesture is handled by the screen, not by a click on the hint.
+        lv_obj_add_flag(root, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(root, onLockGesture, LV_EVENT_PRESSED, this);
+        lv_obj_add_event_cb(root, onLockGesture, LV_EVENT_RELEASED, this);
     }
 
     void buildHome() {
