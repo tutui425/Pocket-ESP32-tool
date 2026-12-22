@@ -2,6 +2,20 @@
 
 This directory contains source files intended to be incorporated **inside the Tactility source tree**. They are not installable app packages and are not meant to be copied to the SD card as external apps.
 
+## Applying the overlay
+
+From any machine with the Tactility source checkout and Git installed:
+
+```bash
+bash /path/to/native-overlay/apply-overlay.sh /path/to/Tactility
+```
+
+The script first checks that `InitApps.cpp.patch` applies cleanly. If the source revision differs, it stops before copying files. It then copies the three app source directories into `Tactility/Source/app/` and registers their manifests in `Tactility/Source/InitApps.cpp`.
+
+Tactility's `Tactility/CMakeLists.txt` uses `file(GLOB_RECURSE SOURCE_FILES Source/*.c*)`, so the new C++ sources are picked up by CMake on the next configure. The script does not change CMake files, device profiles, partition tables, display/touch drivers, or board hardware configuration.
+
+This is an integration helper, not a claim that the resulting firmware has already compiled. Build the target device profile after applying it and resolve any source-revision/API differences before flashing.
+
 ## Pocket Launcher
 
 Copy:
