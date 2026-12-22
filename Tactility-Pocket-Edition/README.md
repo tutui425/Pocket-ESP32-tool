@@ -81,3 +81,8 @@ a competing SNTP client if the system service already owns time synchronization.
 ## Launcher integration research
 
 See [`launcher-integration.md`](launcher-integration.md) for the verified application-layer integration approach. It documents how to register a Metro launcher, select it through `launcherAppId`, retain the stock launcher for recovery, and reuse the native system statusbar (including its battery indicator). This is an architecture note, not a compiled launcher implementation.
+
+
+## Gallery and music integration research
+
+See [`gallery-music-integration.md`](gallery-music-integration.md) for the verified upstream filesystem/JPEG facilities, the bounded-memory gallery design, and the MP3/WAV audio pipeline and compatibility gates. This is research/architecture documentation, not implemented or tested firmware.
