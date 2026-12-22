@@ -41,9 +41,9 @@ A pure conversion/estimation helper is provided in `battery_estimator.h`. The pl
 
 Use `pool.ntp.br`, `a.ntp.br` and `b.ntp.br` (or the maintained Brazilian NTP pool configuration). Use the IANA timezone `America/Sao_Paulo`, not a hard-coded UTC offset, so historical/future DST rules are handled by the timezone database.
 
-## Porting status
+## Estado da integração
 
-This is an integration scaffold, not a compiled firmware. The next step is to bind the battery helper, clock, storage, audio and LVGL views to the exact Tactility revision and app/service APIs used by the board profile.
+O overlay `native-overlay-0.7.0/` foi aplicado e compilado com a fonte Tactility 0.7.0 e o perfil Guition JC3248W535C. O build aprovado usou ESP-IDF 5.5.2, target `esp32s3`, flash de 16 MB e PSRAM OPI de 8 MB. Isso valida compilação e link do firmware; não substitui o teste físico na placa.
 
 ## Native Tactility battery integration (research update)
 
@@ -86,16 +86,32 @@ See [`gallery-music-integration.md`](gallery-music-integration.md) for the verif
 
 ## Native built-in app implementation
 
-The original `native-overlay/` is a historical scaffold for a newer Tactility API and is not compatible with the supplied 0.7.0 source. Use only [`native-overlay-0.7.0/`](native-overlay-0.7.0/README.md) for this board/source pair. The launcher reuses the system Notes and Files apps; Gallery remains visibly marked as in development until its storage path and file-viewer invocation are verified for the Guition profile. These files are intended to live inside the Tactility source tree and compile with the firmware, not be installed as external packages.
+The original `native-overlay/` is a historical scaffold for a newer Tactility API and remains incompatible with the supplied 0.7.0 source. Use only [`native-overlay-0.7.0/`](native-overlay-0.7.0/README.md) for this board/source pair. The four apps are native in-firmware applications registered through `Tactility.cpp`; they are not external APKs/packages.
 
-The 0.7.0 overlay has not yet been compiled against the Guition-specific source revision or flashed to hardware. Retain the stock launcher as recovery until validation passes.
+The stock launcher must remain available as recovery until physical validation passes. No physical board was available in this audit, so no display, touch, SD, NTP, crash or thermal behavior is claimed.
 
 
 ### Native firmware apps
 
-The `native-overlay-0.7.0/` directory now contains 0.7.0-targeted in-firmware sources for Pocket Launcher, Calculator, and Unit Converter. The integration script registers them in `Tactility.cpp`; no `InitApps.cpp` exists in this source version. They are C++ app manifests intended to compile as part of the Tactility firmware source tree. See [native overlay instructions](native-overlay/README.md) for the integration map and hardware-dependent items still awaiting the exact Guition source revision.
+The `native-overlay-0.7.0/` directory contains 0.7.0-targeted in-firmware sources for Pocket Launcher, Calculator, Unit Converter and Gallery. The integration script registers them in `Tactility.cpp`; no `InitApps.cpp` exists in this source version. See [native overlay instructions](native-overlay-0.7.0/README.md) and [INTEGRATION-STATUS.md](INTEGRATION-STATUS.md).
 
 
 ## Integration status and acceptance checklist
 
 See [INTEGRATION-STATUS.md](INTEGRATION-STATUS.md) for the complete feature matrix, implementation states, dependencies, sequencing and release acceptance criteria. It explicitly separates source files prepared, firmware integration, successful compilation and physical validation.
+
+## Build reproduzível
+
+```bash
+export IDF_PATH=/home/ubuntu/tactility-dev/esp-idf-5.5.2
+export IDF_TOOLS_PATH=/home/ubuntu/tactility-dev/.espressif
+source "$IDF_PATH/export.sh"
+cd /caminho/para/Tactility-v0.7.0
+../Pocket-ESP32-tool/Tactility-Pocket-Edition/native-overlay-0.7.0/apply-overlay.sh .
+idf.py set-target esp32s3
+idf.py build
+```
+
+O script corrige a URL quebrada do EPDiy para `https://github.com/vroland/epdiy.git`, fixa a referência Git `2.1.0` (commit `3e678e90fb2312b26d3760022af1643c58f750e1`, compatível com IDF 5.5) e remove a regra `AlwaysRun` que apagava `devicetree.c` durante builds paralelos. O lockfile deve registrar essa revisão antes do build.
+
+Os artefatos do build aprovado estão em `release/`, acompanhados de `SHA256SUMS` e `flash-instructions.md`. Eles incluem firmware, bootloader, tabela de partições e imagens FAT de sistema/dados. O firmware original instalado na placa não foi modificado.

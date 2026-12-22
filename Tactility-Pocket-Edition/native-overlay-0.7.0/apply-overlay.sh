@@ -19,6 +19,8 @@ overlay = Path(sys.argv[2]).resolve()
 registry = target / "Tactility/Source/Tactility.cpp"
 ntp = target / "Tactility/Source/network/Ntp.cpp"
 time_settings = target / "Tactility/Source/settings/time.cpp"
+component_manifest = target / "Firmware/idf_component.yml"
+firmware_cmake = target / "Firmware/CMakeLists.txt"
 
 apps = {
     "pocketlauncher": "PocketLauncher.cpp",
@@ -37,13 +39,15 @@ for name, filename in apps.items():
     if destinations[name].exists():
         raise SystemExit(f"Destino já existe; nada foi alterado: {destinations[name]}")
 
-for path in (registry, ntp, time_settings):
+for path in (registry, ntp, time_settings, component_manifest, firmware_cmake):
     if not path.is_file():
         raise SystemExit(f"Arquivo obrigatório ausente: {path}")
 
 registry_text = registry.read_text()
 ntp_text = ntp.read_text()
 time_text = time_settings.read_text()
+manifest_text = component_manifest.read_text()
+cmake_text = firmware_cmake.read_text()
 
 decl_anchor = "    namespace notes { extern const AppManifest manifest; }"
 reg_anchor = "    addAppManifest(app::notes::manifest);"
@@ -76,6 +80,32 @@ elif new_name in time_text and new_code in time_text:
 else:
     raise SystemExit("Âncoras de timezone desconhecidas/parciais; nenhum arquivo foi alterado.")
 
+old_epdiy = '''  epdiy:
+    git: https://github.com/Shadowtrance/epdiy.git
+    version: 2.0.1'''
+new_epdiy = '''  epdiy:
+    git: https://github.com/vroland/epdiy.git
+    version: 2.1.0'''
+if old_epdiy in manifest_text:
+    patched_manifest = manifest_text.replace(old_epdiy, new_epdiy, 1)
+elif new_epdiy in manifest_text:
+    patched_manifest = manifest_text
+else:
+    raise SystemExit("Âncora EPDiy desconhecida/ambígua; nenhum arquivo foi alterado.")
+
+old_cmake = '''add_custom_target(AlwaysRun
+    COMMAND ${CMAKE_COMMAND} -E rm -f "${GENERATED_DIR}/devicetree.c"
+)
+'''
+old_depends = '    DEPENDS AlwaysRun "${DEVICETREE_LOCATION}/devicetree.yaml" # AlwaysRun ensures it always gets built'
+new_depends = '    DEPENDS "${DEVICETREE_LOCATION}/devicetree.yaml"'
+if old_cmake in cmake_text and old_depends in cmake_text:
+    patched_cmake = cmake_text.replace(old_cmake, "", 1).replace(old_depends, new_depends, 1)
+elif old_cmake not in cmake_text and new_depends in cmake_text:
+    patched_cmake = cmake_text
+else:
+    raise SystemExit("Âncoras do gerador Device Tree desconhecidas/parciais; nenhum arquivo foi alterado.")
+
 decls = decl_anchor + "\n" + "\n".join(
     f"    namespace {name} {{ extern const AppManifest manifest; }}" for name in apps
 )
@@ -84,7 +114,13 @@ regs = reg_anchor + "\n" + "\n".join(
 )
 patched_registry = registry_text.replace(decl_anchor, decls, 1).replace(reg_anchor, regs, 1)
 
-writes = {registry: patched_registry, ntp: patched_ntp, time_settings: patched_time}
+writes = {
+    registry: patched_registry,
+    ntp: patched_ntp,
+    time_settings: patched_time,
+    component_manifest: patched_manifest,
+    firmware_cmake: patched_cmake,
+}
 for name, filename in apps.items():
     writes[destinations[name]] = (overlay / name / filename).read_text()
 
@@ -122,6 +158,8 @@ except Exception:
 
 print("Pocket Edition 0.7.0 integrada: Launcher, Calculadora, Conversor e Galeria.")
 print("NTP nativo: pool.ntp.br; timezone padrão: America/Sao_Paulo (offset fixo UTC-03).")
+print("EPDiy: repositório oficial vroland/epdiy, ref 2.1.0 (compatibilidade IDF 5.5).")
+print("Device Tree: removida a regra AlwaysRun que apagava o arquivo durante builds paralelos.")
 print("Nenhum arquivo de Devices/, DTS, display, touch ou driver foi alterado.")
 print("Compile e teste na placa antes de selecionar o launcher no boot.")
 PY

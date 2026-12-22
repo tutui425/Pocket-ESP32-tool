@@ -36,8 +36,8 @@ A fonte fornecida é Tactility 0.7.0 e possui perfil para Guition JC3248W535C. O
 | Tela de bloqueio/PIN | Planejada, sem fonte 0.7.0 | Definir lifecycle, persistência NVS e recuperação |
 | Alarmes | Não implementados; perfil Guition não declara RTC externo | Identificar RTC real na revisão da placa ou implementar alarmes apenas enquanto o sistema estiver ligado, sem prometer wake-from-sleep |
 | Personalização Metro | Planejada; launcher inicial ainda sem persistência de tiles | Implementar favoritos, ordem, tamanhos, cores e wallpaper |
-| Firmware Guition | Não compilado | Build reproduzível com ESP-IDF e perfil exato |
-| Teste físico | Não executado | Gravar e validar no JC3248W535C |
+| Firmware Guition | Build aprovado: ESP-IDF 5.5.2, `esp32s3`, flash 16 MB, PSRAM OPI 8 MB; link concluído | Verificar gravação e comportamento no hardware |
+| Teste físico | Não realizado neste ambiente | Gravar e validar no JC3248W535C; não declarar funcionamento físico |
 
 ## Hardware conhecido
 
@@ -51,12 +51,12 @@ A fonte fornecida é Tactility 0.7.0 e possui perfil para Guition JC3248W535C. O
 
 O registro de apps internos fica em `Tactility/Source/Tactility.cpp`. Apps instalados são procurados em diretórios `/app` de filesystems montados durante o boot. O overlay 0.7.0 adiciona o Pocket Launcher nesse registro e usa `getAppManifests()` para construir a grade. Isso permite mostrar os apps que já foram registrados no momento em que o launcher inicia; não equivale a listener de instalação em tempo real.
 
-O script `native-overlay-0.7.0/apply-overlay.sh` valida todas as fontes e âncoras antes de escrever, prepara as alterações e tenta restaurar os arquivos originais em caso de falha durante a aplicação. Ele não altera arquivos do perfil Guition nem drivers. A revisão de código corrigiu o contexto de callbacks da Galeria, manteve a lista rolável, adicionou validação numérica ao Conversor e protegeu a ordenação do Launcher contra manifests nulos, isolou a propriedade dos manifests nos tiles e corrigiu o staging do script para evitar falhas de rename entre sistemas de arquivos. Essas correções ainda precisam passar por compilação ESP-IDF e teste físico.
+O script `native-overlay-0.7.0/apply-overlay.sh` valida todas as fontes e âncoras antes de escrever, prepara as alterações e tenta restaurar os arquivos originais em caso de falha durante a aplicação. Ele não altera arquivos do perfil Guition nem drivers. A revisão de código corrigiu o contexto de callbacks da Galeria, manteve a lista rolável, adicionou validação numérica ao Conversor e protegeu a ordenação do Launcher contra manifests nulos, isolou a propriedade dos manifests nos tiles e corrigiu o staging do script para evitar falhas de rename entre sistemas de arquivos. Essas correções foram compiladas com sucesso no perfil Guition. O teste físico ainda não foi realizado. O mesmo script também corrige a dependência EPDiy quebrada, usando `https://github.com/vroland/epdiy.git`, referência `2.1.0` e commit `3e678e90fb2312b26d3760022af1643c58f750e1`, e remove a corrida de build causada pela regra `AlwaysRun` do gerador de Device Tree.
 
 ## Sequência de integração
 
 1. Aplicar o overlay em uma cópia limpa da fonte 0.7.0 e verificar rollback em caso de âncora inválida.
-2. Compilar o perfil Guition com ESP-IDF e corrigir incompatibilidades somente na camada de apps.
+2. Compilar o perfil Guition com ESP-IDF 5.5.2; o build aprovado gera `Tactility.bin`, bootloader, tabela de partições e imagens `system.bin`/`data.bin`.
 3. Testar Pocket Launcher, Calculadora, Conversor e Galeria; manter o launcher stock como recuperação.
 4. Testar App Hub, install/uninstall e atualização da lista ao retornar ao launcher.
 5. Integrar bateria e PIN usando APIs/serviços compatíveis, sem tocar nos drivers protegidos.
@@ -73,3 +73,15 @@ O script `native-overlay-0.7.0/apply-overlay.sh` valida todas as fontes e âncor
 - SD, JPEG, áudio, Wi-Fi, bateria e relógio testados no hardware real.
 - Launcher stock recuperável.
 - Logs de build e teste publicados; somente então criar release.
+
+## Build aprovado
+
+- Árvore auditada: `/tmp/Tactility-Pocket-Audit-0.7.0`
+- Comando: `idf.py reconfigure && idf.py build`
+- Resultado: `BUILD_EXIT=0`; link de `Tactility.elf` e geração de `Tactility.bin` concluídos.
+- EPDiy: `vroland/epdiy`, ref `2.1.0`, commit `3e678e90fb2312b26d3760022af1643c58f750e1`; a tag mantém `version: "2.0.0"` no manifesto interno, mas o lockfile registra a revisão correta.
+- Correção de build: remoção de `AlwaysRun`, que apagava `build/esp-idf/Firmware/Generated/devicetree.c` em paralelo à compilação.
+- Drivers protegidos, DTS, pinagem, painel, touch, QSPI, reset/IRQ e buffers não foram alterados pelo overlay.
+- Teste físico: não realizado; não há declaração de funcionamento na placa.
+
+Os hashes e instruções de gravação ficam em `release/SHA256SUMS` e `release/flash-instructions.md`.

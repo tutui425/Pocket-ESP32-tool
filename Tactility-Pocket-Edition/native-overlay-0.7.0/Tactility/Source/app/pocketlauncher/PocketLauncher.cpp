@@ -4,7 +4,8 @@
 #include <Tactility/app/AppContext.h>
 #include <Tactility/app/AppManifest.h>
 #include <Tactility/app/AppRegistration.h>
-#include <Tactility/lvgl_module.h>
+#include <tactility/lvgl_fonts.h>
+#include <tactility/lvgl_module.h>
 
 #include <lvgl.h>
 #include <algorithm>

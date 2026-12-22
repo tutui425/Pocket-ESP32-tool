@@ -3,7 +3,7 @@
 #include <Tactility/app/App.h>
 #include <Tactility/app/AppContext.h>
 #include <Tactility/app/AppManifest.h>
-#include <Tactility/lvgl_module.h>
+#include <tactility/lvgl_module.h>
 #include <lvgl.h>
 #include <cstdlib>
 #include <string>
