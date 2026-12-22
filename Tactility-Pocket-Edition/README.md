@@ -88,7 +88,7 @@ See [`gallery-music-integration.md`](gallery-music-integration.md) for the verif
 
 The original `native-overlay/` is a historical scaffold for a newer Tactility API and is not compatible with the supplied 0.7.0 source. Use only [`native-overlay-0.7.0/`](native-overlay-0.7.0/README.md) for this board/source pair. The launcher reuses the system Notes and Files apps; Gallery remains visibly marked as in development until its storage path and file-viewer invocation are verified for the Guition profile. These files are intended to live inside the Tactility source tree and compile with the firmware, not be installed as external packages.
 
-The overlay is based on upstream Tactility commit `d74f66b122ae5fb00aca39dbcc0127c4f9025afb`. It has not yet been compiled against the Guition-specific source revision or flashed to hardware. Do not set `launcherAppId=tactility.pocketlauncher` until that validation passes; retain the stock launcher as recovery.
+The 0.7.0 overlay has not yet been compiled against the Guition-specific source revision or flashed to hardware. Retain the stock launcher as recovery until validation passes.
 
 
 ### Native firmware apps
