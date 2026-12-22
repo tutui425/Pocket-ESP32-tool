@@ -44,3 +44,35 @@ Use `pool.ntp.br`, `a.ntp.br` and `b.ntp.br` (or the maintained Brazilian NTP po
 ## Porting status
 
 This is an integration scaffold, not a compiled firmware. The next step is to bind the battery helper, clock, storage, audio and LVGL views to the exact Tactility revision and app/service APIs used by the board profile.
+
+## Native Tactility battery integration (research update)
+
+The current Tactility codebase has a generic `battery-sense` driver that exposes a
+`POWER_SUPPLY_TYPE` child with voltage and capacity properties. The statusbar
+service already discovers a system power supply and displays its battery icon
+from `POWER_SUPPLY_PROP_CAPACITY`. Therefore the preferred integration is to
+declare the board's ADC/battery-sense device and let the existing service do
+the status icon; do not write a second polling task or patch the statusbar
+service unless the target firmware revision demonstrably lacks this feature.
+
+See `guition-battery-sense-overlay.dts` for a proposed fragment:
+- ADC1 channel 4 / GPIO5
+- attenuation 12 dB (verify against the ADC driver and board profile)
+- multiplier 1330 (1.330)
+- 3300 mV effective reference is provisional and must be calibrated.
+
+Important: the currently inspected upstream Tactility main branch has the
+generic battery-sense/statusbar infrastructure, but its tree did not expose
+the Guition JC3248W535C board profile at the queried paths. The user's known
+working Guition binary is newer/corrected than the source ZIP they possess.
+Consequently this overlay is a reference, not a verified drop-in patch for
+that binary/source pair. Before merging it into a board DTS, inspect the exact
+board profile and ADC node labels for the firmware source revision in use.
+
+## NTP
+
+The inspected Tactility boot flow already initializes its NTP service. The
+Pocket edition should configure the timezone to `America/Sao_Paulo` and use
+Brazilian NTP servers (`pool.ntp.br`, `a.ntp.br`, `b.ntp.br`) only if the
+target Tactility revision exposes configurable server settings. Do not create
+a competing SNTP client if the system service already owns time synchronization.
