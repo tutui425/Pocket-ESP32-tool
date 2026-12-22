@@ -4,8 +4,8 @@ This overlay targets the **Tactility 0.7.0 source layout** in the supplied archi
 
 ## Included
 
-- `Tactility/Source/app/pocketlauncher/PocketLauncher.cpp`: firmware-resident launcher using the 0.7.0 `App`, `AppManifest`, and app registry APIs.\n- `Tactility/Source/app/pocketcalculator/PocketCalculator.cpp`: basic four-operation calculator with decimal input.\n- `Tactility/Source/app/pocketconverter/PocketConverter.cpp`: length, mass, and temperature conversions.
-- `apply-overlay.sh`: validates expected 0.7.0 registry anchors, copies all three app sources, and registers their manifests in `Tactility/Source/Tactility.cpp`.
+- `Tactility/Source/app/pocketlauncher/PocketLauncher.cpp`: firmware-resident launcher using the 0.7.0 `App`, `AppManifest`, and app registry APIs.\n- `Tactility/Source/app/pocketcalculator/PocketCalculator.cpp`: basic four-operation calculator with decimal input.\n- `Tactility/Source/app/pocketconverter/PocketConverter.cpp`: length, mass, and temperature conversions.\n- `Tactility/Source/app/pocketgallery/PocketGallery.cpp`: lightweight SD-card image browser that opens the native Image Viewer.
+- `apply-overlay.sh`: validates expected 0.7.0 registry anchors, copies all four app sources, and registers their manifests in `Tactility/Source/Tactility.cpp`.
 
 The launcher enumerates `getAppManifests()`, filters hidden apps, and launches selected apps through `app::start()`. Calculator and converter use the 0.7.0 `App` lifecycle and LVGL controls. The apply script also reconfigures the existing SNTP service to `pool.ntp.br` and changes the system timezone defaults to `America/Sao_Paulo`; it does not add a competing time-sync client. In 0.7.0, `Tactility.cpp` also registers installed apps found under mounted filesystem `/app` directories during boot. Third-party apps installed through that mechanism are therefore included in the launcher list after boot. This version does not yet subscribe to live install/uninstall events; refresh requires restarting the launcher/device.
 
