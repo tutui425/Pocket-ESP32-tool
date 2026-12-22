@@ -24,7 +24,6 @@ firmware_cmake = target / "Firmware/CMakeLists.txt"
 
 apps = {
     "pocketlauncher": "PocketLauncher.cpp",
-    "pocketcalculator": "PocketCalculator.cpp",
     "pocketconverter": "PocketConverter.cpp",
     "pocketgallery": "PocketGallery.cpp",
 }
@@ -156,10 +155,10 @@ except Exception:
             pass
     raise
 
-print("Pocket Edition 0.7.0 integrada: Launcher, Calculadora, Conversor e Galeria.")
+print("Pocket Edition 0.7.0 integrada: Launcher, Conversor e Galeria.")
 print("NTP nativo: pool.ntp.br; timezone padrão: America/Sao_Paulo (offset fixo UTC-03).")
 print("EPDiy: repositório oficial vroland/epdiy, ref 2.1.0 (compatibilidade IDF 5.5).")
 print("Device Tree: removida a regra AlwaysRun que apagava o arquivo durante builds paralelos.")
 print("Nenhum arquivo de Devices/, DTS, display, touch ou driver foi alterado.")
-print("Compile e teste na placa antes de selecionar o launcher no boot.")
+print("A bateria é integrada no perfil Guition via PowerDevice; compile e teste na placa antes do uso.")
 PY
