@@ -23,7 +23,7 @@ The script validates every source file and patch anchor before writing. It stage
 - Source layout, app lifecycle, manifest fields, registration points, and app-list filtering inspected against the supplied Tactility 0.7.0 ZIP.
 - Launcher implementation aligned with the 0.7.0 `App`/`AppManifest` API; null manifests are removed before sorting, and each tile retains its manifest with an LVGL-delete-managed context.
 - Gallery entry callbacks own their path context until LVGL deletes the corresponding button; the file list remains scrollable and opens at `/sdcard/pic`.
-- The native Tactility Calculator is used; the duplicate Pocket Calculator is removed from this overlay.
+- The duplicate Pocket Calculator is removed as requested. The supplied Tactility 0.7.0 source archive does not register a native Calculator app, so the calculator already present on the user device must be verified in the final firmware.
 - Battery metrics are provided through the board `PowerDevice`; native statusbar and native Power app consume the same metrics. Charge current and charging state are not available from the GPIO5 voltage divider.
 - Converter rejects empty, malformed, and non-finite input.
 - Overlay script validates/stages all modifications and rolls back on write failure.
