@@ -1,71 +1,128 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
 TARGET="${1:-}"
 if [[ -z "$TARGET" || ! -f "$TARGET/Tactility/Source/Tactility.cpp" ]]; then
-  echo "Uso: $0 /caminho/para/Tactility-0.7.0" >&2; exit 2
+  echo "Uso: $0 /caminho/para/Tactility-0.7.0" >&2
+  exit 2
 fi
-REGISTRY="$TARGET/Tactility/Source/Tactility.cpp"
-OVERLAY="$(cd "$(dirname "$0")" && pwd)/Tactility/Source/app"
-APP_DIR="$TARGET/Tactility/Source/app"
-grep -Fq 'namespace notes { extern const AppManifest manifest; }' "$REGISTRY" || { echo "Fonte incompatível: declaração Notes não encontrada." >&2; exit 1; }
-grep -Fq 'addAppManifest(app::notes::manifest);' "$REGISTRY" || { echo "Fonte incompatível: registro Notes não encontrado." >&2; exit 1; }
-for app in pocketlauncher pocketcalculator pocketconverter pocketgallery; do
-  compgen -G "$OVERLAY/$app/*.cpp" >/dev/null || { echo "Fonte ausente para $app" >&2; exit 1; }
-  grep -Fq "namespace $app { extern const AppManifest manifest; }" "$REGISTRY" && { echo "$app já registrado; integração abortada." >&2; exit 1; }
-  grep -Fq "addAppManifest(app::$app::manifest);" "$REGISTRY" && { echo "$app já registrado; integração abortada." >&2; exit 1; }
-done
-mkdir -p "$APP_DIR/pocketlauncher" "$APP_DIR/pocketcalculator" "$APP_DIR/pocketconverter" "$APP_DIR/pocketgallery"
-install -m 0644 "$OVERLAY/pocketlauncher/PocketLauncher.cpp" "$APP_DIR/pocketlauncher/"
-install -m 0644 "$OVERLAY/pocketcalculator/PocketCalculator.cpp" "$APP_DIR/pocketcalculator/"
-install -m 0644 "$OVERLAY/pocketconverter/PocketConverter.cpp" "$APP_DIR/pocketconverter/"
-install -m 0644 "$OVERLAY/pocketgallery/PocketGallery.cpp" "$APP_DIR/pocketgallery/"
 
-# Reuse Tactility's existing SNTP service and timezone preferences.
-python3 - "$TARGET/Tactility/Source/network/Ntp.cpp" "$TARGET/Tactility/Source/settings/time.cpp" <<'PY'
+OVERLAY="$(cd "$(dirname "$0")" && pwd)/Tactility/Source/app"
+python3 - "$TARGET" "$OVERLAY" <<'PY'
 from pathlib import Path
+import os
+import shutil
 import sys
-ntp = Path(sys.argv[1]); time = Path(sys.argv[2])
-n = ntp.read_text()
+import tempfile
+
+target = Path(sys.argv[1]).resolve()
+overlay = Path(sys.argv[2]).resolve()
+registry = target / "Tactility/Source/Tactility.cpp"
+ntp = target / "Tactility/Source/network/Ntp.cpp"
+time_settings = target / "Tactility/Source/settings/time.cpp"
+
+apps = {
+    "pocketlauncher": "PocketLauncher.cpp",
+    "pocketcalculator": "PocketCalculator.cpp",
+    "pocketconverter": "PocketConverter.cpp",
+    "pocketgallery": "PocketGallery.cpp",
+}
+destinations = {name: target / "Tactility/Source/app" / name / filename
+                for name, filename in apps.items()}
+
+# Validate every input and every patch point before touching the target tree.
+for name, filename in apps.items():
+    source = overlay / name / filename
+    if not source.is_file():
+        raise SystemExit(f"Fonte ausente: {source}")
+    if destinations[name].exists():
+        raise SystemExit(f"Destino já existe; nada foi alterado: {destinations[name]}")
+
+for path in (registry, ntp, time_settings):
+    if not path.is_file():
+        raise SystemExit(f"Arquivo obrigatório ausente: {path}")
+
+registry_text = registry.read_text()
+ntp_text = ntp.read_text()
+time_text = time_settings.read_text()
+
+decl_anchor = "    namespace notes { extern const AppManifest manifest; }"
+reg_anchor = "    addAppManifest(app::notes::manifest);"
+if registry_text.count(decl_anchor) != 1 or registry_text.count(reg_anchor) != 1:
+    raise SystemExit("Âncoras do registro 0.7.0 ausentes/ambíguas; nenhum arquivo foi alterado.")
+
+for name in apps:
+    if f"namespace {name} {{ extern const AppManifest manifest; }}" in registry_text:
+        raise SystemExit(f"{name} já declarado; nenhum arquivo foi alterado.")
+    if f"addAppManifest(app::{name}::manifest);" in registry_text:
+        raise SystemExit(f"{name} já registrado; nenhum arquivo foi alterado.")
+
 old_ntp = 'esp_sntp_config_t config = ESP_NETIF_SNTP_DEFAULT_CONFIG("time.cloudflare.com");'
 new_ntp = 'esp_sntp_config_t config = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.br");'
-if old_ntp in n:
-    n = n.replace(old_ntp, new_ntp, 1)
-elif new_ntp not in n:
-    raise SystemExit("NTP anchor not found; refusing to patch an unknown source revision.")
-ntp.write_text(n)
-t = time.read_text()
+if old_ntp in ntp_text:
+    patched_ntp = ntp_text.replace(old_ntp, new_ntp, 1)
+elif new_ntp in ntp_text:
+    patched_ntp = ntp_text
+else:
+    raise SystemExit("Âncora NTP desconhecida; nenhum arquivo foi alterado.")
+
 old_name = 'return "Europe/Amsterdam";'
 new_name = 'return "America/Sao_Paulo";'
 old_code = 'return "CET-1CEST,M3.5.0,M10.5.0/3";  // Default: Europe/Amsterdam'
 new_code = 'return "<-03>3";  // Default: America/Sao_Paulo'
-if old_name in t and old_code in t:
-    t = t.replace(old_name, new_name, 1).replace(old_code, new_code, 1)
-elif new_name not in t or new_code not in t:
-    raise SystemExit("Timezone defaults not found; refusing to patch an unknown source revision.")
-time.write_text(t)
-PY
+if old_name in time_text and old_code in time_text:
+    patched_time = time_text.replace(old_name, new_name, 1).replace(old_code, new_code, 1)
+elif new_name in time_text and new_code in time_text:
+    patched_time = time_text
+else:
+    raise SystemExit("Âncoras de timezone desconhecidas/parciais; nenhum arquivo foi alterado.")
 
-python3 - "$REGISTRY" <<'PY'
-from pathlib import Path
-import sys
-p = Path(sys.argv[1]); s = p.read_text()
-decl = '    namespace notes { extern const AppManifest manifest; }'
-reg = '    addAppManifest(app::notes::manifest);'
-if s.count(decl) != 1 or s.count(reg) != 1:
-    raise SystemExit('Registro ambíguo; integração abortada.')
-decls = decl + '''
-    namespace pocketlauncher { extern const AppManifest manifest; }
-    namespace pocketcalculator { extern const AppManifest manifest; }
-    namespace pocketconverter { extern const AppManifest manifest; }
-    namespace pocketgallery { extern const AppManifest manifest; }'''
-regs = reg + '''
-    addAppManifest(app::pocketlauncher::manifest);
-    addAppManifest(app::pocketcalculator::manifest);
-    addAppManifest(app::pocketconverter::manifest);
-    addAppManifest(app::pocketgallery::manifest);'''
-s = s.replace(decl, decls, 1)
-s = s.replace(reg, regs, 1)
-p.write_text(s)
+decls = decl_anchor + "\n" + "\n".join(
+    f"    namespace {name} {{ extern const AppManifest manifest; }}" for name in apps
+)
+regs = reg_anchor + "\n" + "\n".join(
+    f"    addAppManifest(app::{name}::manifest);" for name in apps
+)
+patched_registry = registry_text.replace(decl_anchor, decls, 1).replace(reg_anchor, regs, 1)
+
+writes = {registry: patched_registry, ntp: patched_ntp, time_settings: patched_time}
+for name, filename in apps.items():
+    writes[destinations[name]] = (overlay / name / filename).read_text()
+
+# Stage all bytes first, then replace. Roll back every touched file if any operation fails.
+backups = {path: path.read_bytes() if path.exists() else None for path in writes}
+created_dirs = []
+try:
+    with tempfile.TemporaryDirectory(prefix="pocket-overlay-") as temp:
+        staged = {}
+        for index, (path, content) in enumerate(writes.items()):
+            stage = Path(temp) / str(index)
+            stage.write_text(content)
+            staged[path] = stage
+        for path, stage in staged.items():
+            missing = []
+            parent = path.parent
+            while not parent.exists():
+                missing.append(parent)
+                parent = parent.parent
+            path.parent.mkdir(parents=True, exist_ok=True)
+            created_dirs.extend(reversed(missing))
+            os.replace(stage, path)
+except Exception:
+    for path, old in backups.items():
+        if old is None:
+            path.unlink(missing_ok=True)
+        else:
+            path.write_bytes(old)
+    for directory in reversed(created_dirs):
+        try:
+            directory.rmdir()
+        except OSError:
+            pass
+    raise
+
+print("Pocket Edition 0.7.0 integrada: Launcher, Calculadora, Conversor e Galeria.")
+print("NTP nativo: pool.ntp.br; timezone padrão: America/Sao_Paulo (offset fixo UTC-03).")
+print("Nenhum arquivo de Devices/, DTS, display, touch ou driver foi alterado.")
+print("Compile e teste na placa antes de selecionar o launcher no boot.")
 PY
-echo "Pocket Edition apps 0.7.0 integrados: Launcher, Calculadora, Conversor e Galeria. Perfil e drivers da placa não foram alterados."
-echo "Compile e teste no hardware antes de selecionar o launcher no boot."
