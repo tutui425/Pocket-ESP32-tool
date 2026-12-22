@@ -30,9 +30,9 @@ The script validates every source file and patch anchor before writing. It stage
 - Overlay script validates/stages all modifications and rolls back on write failure.
 - NTP/timezone edits change defaults only; previously persisted timezone preferences can override those defaults.
 - **Not yet compiled** with ESP-IDF against the Guition profile. The new pattern-lock changes are also pending compilation and touch testing.
-- The native Display Settings app already provides backlight brightness and an inactivity timeout (backlight off). A global bottom navigation bar and a quick-brightness shortcut have **not** been added yet; they require a separate UI integration in the 0.7.0 toolbar/app lifecycle.
+- The native Display Settings app already provides backlight brightness and an inactivity timeout (backlight off). The overlay now patches the native 0.7.0 toolbar navigation icon from Close to Home; its existing `app::stop()` action returns to the previous app (normally Pocket Launcher), so the same control serves as Home and Back. This is a top-toolbar navigation action, not a new bottom navigation bar. A quick-brightness shortcut has not been added.
 - An MP3 player has **not** been added yet. Tactility 0.7.0 has no integrated MP3 decoder or shared audio-output HAL for this Guition profile; adding a file-list UI alone would not produce working playback. Decoder integration and arbitration with other audio apps remain prerequisites.
-- GPIO power-button actions (light sleep, deep sleep, restart, lock) are not implemented; no physical button GPIO has been assigned or validated on the board header.
+- GPIO power-button actions (light sleep, deep sleep, restart, lock) are not implemented. GPIO6 is the planned candidate, with GPIO7 reserved, but the connector wiring and electrical behavior still require confirmation on the actual board. No power-button handler is installed.
 - **Not tested** on JC3248W535C hardware.
 - This is not a flashable firmware.
 
