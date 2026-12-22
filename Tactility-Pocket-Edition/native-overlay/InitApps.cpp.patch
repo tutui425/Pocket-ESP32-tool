@@ -1,0 +1,8 @@
+--- a/Tactility/Source/InitApps.cpp
++++ b/Tactility/Source/InitApps.cpp
+@@
+     namespace notes { extern const ::AppManifest manifest; }
++    namespace pocketlauncher { extern const ::AppManifest manifest; }
+@@
+     app_manager_add(&app::notes::manifest);
++    app_manager_add(&app::pocketlauncher::manifest);
