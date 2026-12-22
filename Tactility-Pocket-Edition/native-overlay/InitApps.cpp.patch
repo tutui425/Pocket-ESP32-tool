@@ -1,8 +1,16 @@
 --- a/Tactility/Source/InitApps.cpp
 +++ b/Tactility/Source/InitApps.cpp
-@@
+@@ -63,6 +63,9 @@ namespace app {
+     namespace locationsettings { extern const ::AppManifest manifest; }
      namespace notes { extern const ::AppManifest manifest; }
 +    namespace pocketlauncher { extern const ::AppManifest manifest; }
-@@
++    namespace pocketcalculator { extern const ::AppManifest manifest; }
++    namespace pocketconverter { extern const ::AppManifest manifest; }
+     namespace power { extern const ::AppManifest manifest; }
+@@ -166,6 +169,9 @@ static void registerInternalApps() {
+     app_manager_add(&app::locationsettings::manifest);
      app_manager_add(&app::notes::manifest);
 +    app_manager_add(&app::pocketlauncher::manifest);
++    app_manager_add(&app::pocketcalculator::manifest);
++    app_manager_add(&app::pocketconverter::manifest);
+     app_manager_add(&app::shutdown::manifest);
