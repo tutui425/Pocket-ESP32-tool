@@ -84,3 +84,8 @@ The overlay is based on the public Tactility source API observed at commit `d74f
 It has **not** been compiled against the Guition firmware source revision and has not been tested on the board. The corrected Guition BIN and source ZIP may be from different revisions. Reconcile the exact source tree before applying the patch or setting `launcherAppId`. Verify the target LVGL/API versions and validate `InitApps.cpp.patch` against the actual file before applying it.
 
 No firmware build or hardware test has been performed. Display and touch drivers remain out of scope and must not be edited.
+
+
+## Full project status
+
+The complete feature-by-feature implementation matrix, compatibility gates, test plan and release criteria are maintained in [INTEGRATION-STATUS.md](../../INTEGRATION-STATUS.md). The three app sources in this directory are prepared but remain uncompiled against the Guition source revision. Do not treat this overlay as a flashable firmware or mark the remaining planned features as implemented.
