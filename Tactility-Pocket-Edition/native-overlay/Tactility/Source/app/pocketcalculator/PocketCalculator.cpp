@@ -20,28 +20,6 @@ struct Context {
     lv_obj_t* operation = nullptr;
 };
 
-void calculate(lv_event_t* event) {
-    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
-    if (!ctx || !ctx->left || !ctx->right || !ctx->result || !ctx->operation) return;
-    const double a = std::strtod(lv_textarea_get_text(ctx->left), nullptr);
-    const double b = std::strtod(lv_textarea_get_text(ctx->right), nullptr);
-    const char op = static_cast<char>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
-    double value = 0.0;
-    if (op == '+') value = a + b;
-    else if (op == '-') value = a - b;
-    else if (op == '*') value = a * b;
-    else if (op == '/') {
-        if (b == 0.0) {
-            lv_label_set_text(ctx->result, "Erro: divisão por zero");
-            return;
-        }
-        value = a / b;
-    }
-    char buffer[48];
-    std::snprintf(buffer, sizeof(buffer), "= %.8g", value);
-    lv_label_set_text(ctx->result, buffer);
-}
-
 void onAdd(lv_event_t* e) { auto* c = static_cast<Context*>(lv_event_get_user_data(e)); if(c) { const double a=std::strtod(lv_textarea_get_text(c->left),nullptr), b=std::strtod(lv_textarea_get_text(c->right),nullptr); char s[48]; std::snprintf(s,sizeof(s),"= %.8g",a+b); lv_label_set_text(c->result,s);} }
 void onSub(lv_event_t* e) { auto* c = static_cast<Context*>(lv_event_get_user_data(e)); if(c) { const double a=std::strtod(lv_textarea_get_text(c->left),nullptr), b=std::strtod(lv_textarea_get_text(c->right),nullptr); char s[48]; std::snprintf(s,sizeof(s),"= %.8g",a-b); lv_label_set_text(c->result,s);} }
 void onMul(lv_event_t* e) { auto* c = static_cast<Context*>(lv_event_get_user_data(e)); if(c) { const double a=std::strtod(lv_textarea_get_text(c->left),nullptr), b=std::strtod(lv_textarea_get_text(c->right),nullptr); char s[48]; std::snprintf(s,sizeof(s),"= %.8g",a*b); lv_label_set_text(c->result,s);} }
