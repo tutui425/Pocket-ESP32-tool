@@ -3,6 +3,7 @@
 #include <Tactility/app/App.h>
 #include <Tactility/app/AppContext.h>
 #include <Tactility/app/AppManifest.h>
+#include <Tactility/lvgl/Toolbar.h>
 #include <tactility/lvgl_module.h>
 #include <lvgl.h>
 #include <cstdlib>
@@ -81,7 +82,7 @@ public:
         lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
         lv_obj_set_style_pad_all(parent, 10, LV_STATE_DEFAULT);
         lv_obj_set_style_pad_row(parent, 8, LV_STATE_DEFAULT);
-        auto* title = lv_label_create(parent); lv_label_set_text(title, "Calculadora");
+        tt::lvgl::toolbar_create(parent, "Calculadora");
         display = lv_textarea_create(parent);
         lv_obj_set_width(display, LV_PCT(100)); lv_obj_set_height(display, 52);
         lv_textarea_set_one_line(display, true); lv_textarea_set_text(display, "0");
