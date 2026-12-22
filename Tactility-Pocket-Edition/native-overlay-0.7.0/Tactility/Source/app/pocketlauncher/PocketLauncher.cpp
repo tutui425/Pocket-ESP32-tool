@@ -71,11 +71,6 @@ public:
             if (validCategory && visible) addTile(grid, manifest);
         }
     }
-
-    void onHide(AppContext&) override {
-        // Clear callback backing storage only after LVGL removes the current view.
-        visibleManifests.clear();
-    }
 };
 
 extern const AppManifest manifest = {
