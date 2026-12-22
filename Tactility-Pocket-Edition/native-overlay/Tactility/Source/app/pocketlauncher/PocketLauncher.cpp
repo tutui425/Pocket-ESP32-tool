@@ -160,10 +160,12 @@ int32_t appMain(int, char**) {
             windowCreated = true;
         }
 
-        if (ctx.packagesChanged.exchange(false) && !ctx.iconsReloading) {
+        if (!ctx.iconsReloading && ctx.packagesChanged.exchange(false)) {
             if (file_ops_queue(reloadPackageIcons, nullptr, &fileOpsSubscription) == ERROR_NONE) {
                 ctx.iconsReloading = true;
             } else {
+                // Keep the change pending so the next event-loop iteration retries it.
+                ctx.packagesChanged = true;
                 LOG_E(TAG, "Could not queue package icon refresh");
             }
         }
