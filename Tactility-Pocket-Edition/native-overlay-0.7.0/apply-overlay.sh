@@ -67,5 +67,5 @@ s = s.replace(decl, decls, 1)
 s = s.replace(reg, regs, 1)
 p.write_text(s)
 PY
-echo "Pocket Edition apps 0.7.0 integrados: Launcher, Calculadora e Conversor. Perfil e drivers da placa não foram alterados."
+echo "Pocket Edition apps 0.7.0 integrados: Launcher, Calculadora, Conversor e Galeria. Perfil e drivers da placa não foram alterados."
 echo "Compile e teste no hardware antes de selecionar o launcher no boot."
