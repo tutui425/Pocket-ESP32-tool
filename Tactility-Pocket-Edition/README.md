@@ -55,11 +55,7 @@ declare the board's ADC/battery-sense device and let the existing service do
 the status icon; do not write a second polling task or patch the statusbar
 service unless the target firmware revision demonstrably lacks this feature.
 
-See `guition-battery-sense-overlay.dts` for a proposed fragment:
-- ADC1 channel 4 / GPIO5
-- attenuation 12 dB (verify against the ADC driver and board profile)
-- multiplier 1330 (1.330)
-- 3300 mV effective reference is provisional and must be calibrated.
+No Guition battery-sense DTS overlay is currently committed: the values above are hardware notes only, not a device-tree fragment. Do not create or apply a node until the exact Guition profile and ADC binding from the matching source revision are inspected.
 
 Important: the currently inspected upstream Tactility main branch has the
 generic battery-sense/statusbar infrastructure, but its tree did not expose
@@ -98,3 +94,8 @@ The overlay is based on upstream Tactility commit `d74f66b122ae5fb00aca39dbcc012
 ### Native firmware apps
 
 The `native-overlay/` directory now contains the first in-firmware app sources: Pocket Launcher, Calculator, and Unit Converter, plus an `InitApps.cpp` registration patch. They are C++ app manifests intended to compile as part of the Tactility firmware source tree. See [native overlay instructions](native-overlay/README.md) for the integration map and hardware-dependent items still awaiting the exact Guition source revision.
+
+
+## Integration status and acceptance checklist
+
+See [INTEGRATION-STATUS.md](INTEGRATION-STATUS.md) for the complete feature matrix, implementation states, dependencies, sequencing and release acceptance criteria. It explicitly separates source files prepared, firmware integration, successful compilation and physical validation.
