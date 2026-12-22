@@ -22,13 +22,13 @@ A fonte fornecida é Tactility 0.7.0 e possui perfil para Guition JC3248W535C. O
 |---|---|---|
 | Pocket Launcher 0.7.0 | Fonte C++ adicionada; remove manifests nulos antes de ordenar; registra via overlay | Compilar, abrir no display e testar navegação/toque |
 | Descoberta de apps | Enumera `getAppManifests()` em `onShow()`; apps externos registrados no boot aparecem e a lista atualiza ao retornar ao launcher após App Hub; sem listener live | Testar instalação/remoção e validar o ciclo de vida no hardware |
-| Calculadora | Fonte inicial 0.7.0 adicionada e registrada pelo overlay; operações básicas +, −, ×, ÷, decimal e limpar | Compilar e testar operações, divisão por zero, teclado e toque |
-| Conversor | Fonte 0.7.0 revisada; valida entrada vazia/malformada e valores não finitos; comprimento, massa e temperatura | Compilar e testar cada conversão e limites numéricos |
+| Calculadora | Fonte inicial 0.7.0 adicionada e registrada pelo overlay; operações básicas +, −, ×, ÷, decimal e limpar; toolbar nativa com botão fechar (`app::stop()`) adicionada | Recompilar e testar operações, divisão por zero, toque e retorno ao app anterior |
+| Conversor | Fonte 0.7.0 revisada; valida entrada vazia/malformada e valores não finitos; comprimento, massa e temperatura; toolbar nativa com botão fechar adicionada | Recompilar e testar conversões, limites numéricos e retorno ao app anterior |
 | Notes / Files | Apps nativos presentes na fonte 0.7.0 | Confirmar no build Guition |
 | Image Viewer | App nativo presente na fonte 0.7.0 | Confirmar argumentos de abertura e paths |
 | System Info | App nativo presente na fonte 0.7.0 | Confirmar métricas no build Guition |
 | App Hub | App nativo e registro de apps externos identificados | Testar instalação/remoção; a lista é atualizada quando o launcher reaparece após o App Hub |
-| Galeria dedicada | Navegador 0.7.0 revisado: lista pastas e JPG/JPEG/PNG/BMP no `/sdcard`, mantém contexto de callback até LVGL destruir o botão, lista rolável e abre Image Viewer nativo | Compilar e testar navegação/paths/formatos; depois acrescentar miniaturas, zoom e filtros |
+| Galeria dedicada | Navegador 0.7.0 revisado: lista pastas e JPG/JPEG/PNG/BMP no `/sdcard`, mantém contexto de callback até LVGL destruir o botão, lista rolável, abre Image Viewer nativo e agora inclui toolbar nativa para fechar/retornar | Recompilar e testar navegação/paths/formatos e retorno da Galeria e do Image Viewer; depois acrescentar miniaturas, zoom e filtros |
 | Player MP3/WAV | I2S TX existe na plataforma; fonte 0.7.0 não inclui pipeline MP3/codec confirmado para esta placa | Confirmar codec/amplificador, clocking, decoder e alocação DMA antes de implementar playback |
 | WebRadio | Planejado, sem fonte 0.7.0 | Reutilizar pipeline de áudio, STA, URLs/favoritos e exclusividade de saída |
 | Bateria/statusbar | Statusbar 0.7.0 usa `hal::power::PowerDevice`; fonte Guition não declara ADC/battery-sense para GPIO5 | Encontrar API ADC compatível e ownership do GPIO5; integrar HAL sem editar drivers protegidos e calibrar com multímetro |
@@ -85,3 +85,8 @@ O script `native-overlay-0.7.0/apply-overlay.sh` valida todas as fontes e âncor
 - Teste físico: não realizado; não há declaração de funcionamento na placa.
 
 Os hashes e instruções de gravação ficam em `release/SHA256SUMS` e `release/flash-instructions.md`.
+
+
+## Correção pós-primeiro teste físico — navegação de saída
+
+O primeiro teste na Guition revelou que Calculadora, Conversor e Galeria não apresentavam um controle para fechar o app. A API Tactility 0.7.0 já oferece o widget nativo `tt::lvgl::toolbar_create(parent, title)`, cujo botão de fechar chama `app::stop()` e retorna ao app anterior na pilha. Foi integrado esse toolbar nos três aplicativos. A Galeria mantém o caminho atual abaixo da barra; o botão de fechar fica sempre disponível, inclusive na raiz `/sdcard`. Esta correção foi publicada na branch, mas exige novo build e novo flash antes de validar no hardware. O Pocket Launcher é a tela inicial pretendida e, portanto, não recebe botão de fechar.
