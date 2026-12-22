@@ -85,7 +85,9 @@ class PocketLauncherApp final : public App {
         lv_obj_set_flex_align(root, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
         lv_obj_set_style_pad_all(root, 18, LV_STATE_DEFAULT);
         lv_obj_set_style_pad_row(root, 12, LV_STATE_DEFAULT);
-        lv_obj_set_style_bg_color(root, lv_color_hex(0x101820), LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_color(root, lv_color_hex(0x08182E), LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_grad_color(root, lv_color_hex(0x102E49), LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_grad_dir(root, LV_GRAD_DIR_VER, LV_STATE_DEFAULT);
 
         std::time_t now = std::time(nullptr);
         std::tm localTime{};
@@ -111,14 +113,14 @@ class PocketLauncherApp final : public App {
         lv_obj_set_style_bg_opa(spacer, LV_OPA_TRANSP, LV_STATE_DEFAULT);
         lv_obj_set_style_border_width(spacer, 0, LV_STATE_DEFAULT);
 
-        auto* hint = lv_label_create(root);
-        lv_label_set_text(hint, "POCKET EDITION");
-        lv_obj_set_style_text_color(hint, lv_color_hex(0x50B8FF), LV_STATE_DEFAULT);
+        auto* brand = lv_label_create(root);
+        lv_label_set_text(brand, "POCKET EDITION");
+        lv_obj_set_style_text_color(brand, lv_color_hex(0x50B8FF), LV_STATE_DEFAULT);
 
-        auto* hint = lv_label_create(root);
-        lv_label_set_text(hint, "▲");
-        lv_obj_set_style_text_font(hint, lvgl_get_text_font(FONT_SIZE_LARGE), LV_STATE_DEFAULT);
-        lv_obj_set_style_text_color(hint, lv_color_hex(0x50B8FF), LV_STATE_DEFAULT);
+        auto* arrow = lv_label_create(root);
+        lv_label_set_text(arrow, "▲");
+        lv_obj_set_style_text_font(arrow, lvgl_get_text_font(FONT_SIZE_LARGE), LV_STATE_DEFAULT);
+        lv_obj_set_style_text_color(arrow, lv_color_hex(0x50B8FF), LV_STATE_DEFAULT);
 
         auto* unlock = lv_btn_create(root);
         lv_obj_set_width(unlock, LV_PCT(90));
