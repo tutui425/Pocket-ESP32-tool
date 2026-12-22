@@ -16,19 +16,20 @@ The launcher enumerates `getAppManifests()`, filters hidden apps, and launches s
 bash /path/to/native-overlay-0.7.0/apply-overlay.sh /path/to/Tactility-0.7.0
 ```
 
-The script validates every source file and patch anchor before writing. It stages the changes in a temporary directory on the target filesystem (so atomic renames do not fail across mount points) and restores the original files if an application step fails. It refuses to proceed if expected 0.7.0 source anchors are absent, ambiguous, or already modified. It does not change device profiles, DTS files, display/touch drivers, panel initialization, partition tables, or the stock launcher manifest. The hardware overlay adds a Guition `PowerDevice` for GPIO5/ADC1_CH4, adds it to the board HAL configuration, and selects Pocket Launcher after first-run setup. The stock launcher remains the fallback. The lock screen currently provides clock/date and a tap-to-unlock UI; PIN authentication is not included yet.
+The script validates every source file and patch anchor before writing. It stages the changes in a temporary directory on the target filesystem (so atomic renames do not fail across mount points) and restores the original files if an application step fails. It refuses to proceed if expected 0.7.0 source anchors are absent, ambiguous, or already modified. It does not change device profiles, DTS files, display/touch drivers, panel initialization, partition tables, or the stock launcher manifest. The hardware overlay adds a Guition `PowerDevice` for GPIO5/ADC1_CH4, adds it to the board HAL configuration, and selects Pocket Launcher after first-run setup. The stock launcher remains the fallback. The lock screen provides clock/date, a Metro-style dark-blue gradient inspired by ESP32Pocket v2.5 Rev.11, and an upward swipe gesture. It is a visual lock only; PIN authentication is not included.
 
 ## Validation status
 
 - Source layout, app lifecycle, manifest fields, registration points, and app-list filtering inspected against the supplied Tactility 0.7.0 ZIP.
 - Launcher implementation aligned with the 0.7.0 `App`/`AppManifest` API; null manifests are removed before sorting, and each tile retains its manifest with an LVGL-delete-managed context.
-- Gallery entry callbacks own their path context until LVGL deletes the corresponding button; the file list remains scrollable and opens at `/sdcard/pic`.
+- Gallery entry callbacks own their path context until LVGL deletes the corresponding button; browsing starts at `/sdcard` so standard folders such as `DCIM`, `Pictures`, and `Download` can be reached. Only PNG is listed because Tactility 0.7.0 enables LodePNG while JPEG/BMP decoders are disabled.
 - The duplicate Pocket Calculator is removed as requested. The supplied Tactility 0.7.0 source archive does not register a native Calculator app, so the calculator already present on the user device must be verified in the final firmware.
-- Battery metrics are provided through the board `PowerDevice`; native statusbar and native Power app consume the same metrics. Charge current and charging state are not available from the GPIO5 voltage divider.
+- Battery metrics are provided through the board `PowerDevice`; native statusbar and native Power app consume the same metrics. The 33k/100k divider ratio is 1.33, but the ADC reading still requires calibration against a measured battery voltage on the actual board. Charge current and charging state are not available from the GPIO5 voltage divider.
 - Converter rejects empty, malformed, and non-finite input.
 - Overlay script validates/stages all modifications and rolls back on write failure.
 - NTP/timezone edits change defaults only; previously persisted timezone preferences can override those defaults.
 - **Not yet compiled** with ESP-IDF against the Guition profile.
+- GPIO power-button actions (light sleep, deep sleep, restart, lock) are not implemented; no physical button GPIO has been assigned or validated on the board header.
 - **Not tested** on JC3248W535C hardware.
 - This is not a flashable firmware.
 
