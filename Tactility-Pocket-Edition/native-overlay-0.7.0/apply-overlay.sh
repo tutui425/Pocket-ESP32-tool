@@ -159,7 +159,7 @@ print("Pocket Edition 0.7.0 integrada: Launcher, Conversor e Galeria.")
 print("NTP nativo: pool.ntp.br; timezone padrão: America/Sao_Paulo (offset fixo UTC-03).")
 print("EPDiy: repositório oficial vroland/epdiy, ref 2.1.0 (compatibilidade IDF 5.5).")
 print("Device Tree: removida a regra AlwaysRun que apagava o arquivo durante builds paralelos.")
-print("Nenhum arquivo de Devices/, DTS, display, touch ou driver foi alterado.")
+print("O overlay de hardware adiciona apenas PowerDevice e a seleção do launcher; drivers, DTS e pinagem permanecem intactos.")
 print("A bateria é integrada no perfil Guition via PowerDevice; compile e teste na placa antes do uso.")
 PY
 
