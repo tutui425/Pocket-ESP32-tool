@@ -74,7 +74,7 @@ class PocketLauncherApp final : public App {
 
         auto* clock = lv_label_create(root);
         lv_label_set_text(clock, clockText);
-        lv_obj_set_style_text_font(clock, lvgl_get_text_font(FONT_SIZE_EXTRA_LARGE), LV_STATE_DEFAULT);
+        lv_obj_set_style_text_font(clock, lvgl_get_text_font(FONT_SIZE_LARGE), LV_STATE_DEFAULT);
         lv_obj_set_style_text_color(clock, lv_color_white(), LV_STATE_DEFAULT);
 
         auto* date = lv_label_create(root);
@@ -137,7 +137,7 @@ class PocketLauncherApp final : public App {
             if (appManifest->appId == "PocketLauncher") continue;
             const bool validCategory =
                 appManifest->appCategory == Category::User ||
-                appManifest->appCategory == Category::System;
+                appManifest->appCategory == Category::System ||\n                appManifest->appCategory == Category::Settings;
             const bool visible = (appManifest->appFlags & AppManifest::Flags::Hidden) == 0u;
             if (validCategory && visible) addTile(grid, appManifest);
         }
