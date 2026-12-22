@@ -70,8 +70,8 @@ class PocketGalleryApp final : public App {
     void addEntry(lv_obj_t* list, const dirent& item) {
         const std::string name(item.d_name);
         const std::string path = file::getChildPath(currentPath, name);
-        const bool directory = item.d_type == TT_DT_DIR ||
-            (item.d_type == TT_DT_UNKNOWN && file::isDirectory(path));
+        const bool directory = item.d_type == file::TT_DT_DIR ||
+            (item.d_type == file::TT_DT_UNKNOWN && file::isDirectory(path));
         if (!directory && !isImage(name)) return;
 
         auto* button = lv_btn_create(list);
