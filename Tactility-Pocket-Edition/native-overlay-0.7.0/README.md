@@ -19,7 +19,8 @@ The script refuses to proceed if expected 0.7.0 source anchors are absent or alr
 
 ## Validation status
 
-- Source layout and registration points inspected against the supplied Tactility 0.7.0 ZIP.
+- Source layout, app lifecycle, manifest fields, registration points, and app-list filtering inspected against the supplied Tactility 0.7.0 ZIP.
+- Launcher implementation aligned with the 0.7.0 `App`/`AppManifest` API and native LVGL APIs.
 - **Not yet compiled** with ESP-IDF against the Guition profile.
 - **Not tested** on JC3248W535C hardware.
 - This is not a flashable firmware.
