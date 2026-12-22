@@ -162,3 +162,5 @@ print("Device Tree: removida a regra AlwaysRun que apagava o arquivo durante bui
 print("Nenhum arquivo de Devices/, DTS, display, touch ou driver foi alterado.")
 print("A bateria é integrada no perfil Guition via PowerDevice; compile e teste na placa antes do uso.")
 PY
+
+bash "$(cd "$(dirname "$0")" && pwd)/apply-hardware-overlay.sh" "$TARGET"
