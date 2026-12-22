@@ -28,13 +28,13 @@ A fonte fornecida é Tactility 0.7.0 e possui perfil para Guition JC3248W535C. O
 | Image Viewer | App nativo presente na fonte 0.7.0 | Confirmar argumentos de abertura e paths |
 | System Info | App nativo presente na fonte 0.7.0 | Confirmar métricas no build Guition |
 | App Hub | App nativo e registro de apps externos identificados | Testar instalação/remoção; atualmente descoberta pelo launcher ocorre no próximo start |
-| Galeria dedicada | Planejada, sem fonte 0.7.0 | Confirmar APIs de diretório/imagem e memória |
-| Player MP3/WAV | Planejado, sem fonte 0.7.0 | Confirmar módulos/codec/I2S no perfil e testar áudio |
+| Galeria dedicada | Files e Image Viewer nativos existem; Image Viewer aceita argumento `file` | Criar navegador de imagens que reutilize File API e abra Image Viewer; verificar JPEG, thumbnails e memória |
+| Player MP3/WAV | I2S TX existe na plataforma; fonte 0.7.0 não inclui pipeline MP3/codec confirmado para esta placa | Confirmar codec/amplificador, clocking, decoder e alocação DMA antes de implementar playback |
 | WebRadio | Planejado, sem fonte 0.7.0 | Reutilizar pipeline de áudio, STA, URLs/favoritos e exclusividade de saída |
-| Bateria/statusbar | GPIO5 ADC1_CH4 e divisor documentados; driver battery-sense genérico não identificado em 0.7.0 | Estudar HAL PowerDevice da versão e calibrar ADC; sem alterar driver/display |
-| NTP Brasil | Serviço NTP nativo identificado na fonte | Confirmar API/configuração e timezone America/Sao_Paulo |
+| Bateria/statusbar | Statusbar 0.7.0 usa `hal::power::PowerDevice`; fonte Guition não declara ADC/battery-sense para GPIO5 | Encontrar API ADC compatível e ownership do GPIO5; integrar HAL sem editar drivers protegidos e calibrar com multímetro |
+| NTP Brasil | Script configura o serviço SNTP nativo para `pool.ntp.br`; timezone padrão do sistema alterado para `America/Sao_Paulo` usando as preferências nativas | Validar sincronização com Wi-Fi, reinicialização e regras de horário na placa |
 | Tela de bloqueio/PIN | Planejada, sem fonte 0.7.0 | Definir lifecycle, persistência NVS e recuperação |
-| Alarmes | Planejados, sem fonte 0.7.0 | Confirmar RTC presente; não presumir DS3231 |
+| Alarmes | Não implementados; perfil Guition não declara RTC externo | Identificar RTC real na revisão da placa ou implementar alarmes apenas enquanto o sistema estiver ligado, sem prometer wake-from-sleep |
 | Personalização Metro | Planejada; launcher inicial ainda sem persistência de tiles | Implementar favoritos, ordem, tamanhos, cores e wallpaper |
 | Firmware Guition | Não compilado | Build reproduzível com ESP-IDF e perfil exato |
 | Teste físico | Não executado | Gravar e validar no JC3248W535C |
