@@ -12,7 +12,7 @@ Port of the ESP32Pocket v2.5 Metro Edition Rev.11 feature set to Tactility OS.
 - 320x480 AXS15231B QSPI display; capacitive touch integrated in the controller.
 - Battery ADC: GPIO5 / ADC1_CH4.
 - Battery divider documented as R26=33 kΩ (upper) and R27=100 kΩ (lower), giving Vbat = Vadc * 1.33.
-- microSD: SD_MMC 1-bit interface, CLK=GPIO12, CMD=GPIO11, D0=GPIO13.
+- microSD: SPI3 (não SD_MMC), CS=GPIO10, MOSI=GPIO11, MISO=GPIO13, CLK=GPIO12; mount path `/sdcard`.
 - Speaker amplifier: I2S BCLK=GPIO42, LRCK=GPIO2, DATA=GPIO41.
 
 Confirm the exact board revision and installed Tactility profile before enabling any peripheral. Never reuse the ESP32Pocket ST7735 pin definitions on this board.
@@ -47,13 +47,7 @@ This is an integration scaffold, not a compiled firmware. The next step is to bi
 
 ## Native Tactility battery integration (research update)
 
-The current Tactility codebase has a generic `battery-sense` driver that exposes a
-`POWER_SUPPLY_TYPE` child with voltage and capacity properties. The statusbar
-service already discovers a system power supply and displays its battery icon
-from `POWER_SUPPLY_PROP_CAPACITY`. Therefore the preferred integration is to
-declare the board's ADC/battery-sense device and let the existing service do
-the status icon; do not write a second polling task or patch the statusbar
-service unless the target firmware revision demonstrably lacks this feature.
+The supplied Tactility 0.7.0 source does not contain the generic `battery-sense` binding/driver described by newer upstream revisions. Do not apply the proposed battery-sense DTS fragment to this source. The 0.7.0 statusbar uses the HAL `PowerDevice` interface; GPIO5 ADC integration must be implemented only after identifying a supported ADC API and the exact board ownership/configuration.
 
 See `guition-battery-sense-overlay.dts` for a proposed reference fragment only:
 - ADC1 channel 4 / GPIO5
@@ -92,14 +86,14 @@ See [`gallery-music-integration.md`](gallery-music-integration.md) for the verif
 
 ## Native built-in app implementation
 
-The first firmware-source overlay is now in [`native-overlay/`](native-overlay/README.md). It adds a native Metro launcher translation unit and the small `InitApps.cpp` registration patch. The launcher reuses the system Notes and Files apps; Gallery remains visibly marked as in development until its storage path and file-viewer invocation are verified for the Guition profile. These files are intended to live inside the Tactility source tree and compile with the firmware, not be installed as external packages.
+The original `native-overlay/` is a historical scaffold for a newer Tactility API and is not compatible with the supplied 0.7.0 source. Use only [`native-overlay-0.7.0/`](native-overlay-0.7.0/README.md) for this board/source pair. The launcher reuses the system Notes and Files apps; Gallery remains visibly marked as in development until its storage path and file-viewer invocation are verified for the Guition profile. These files are intended to live inside the Tactility source tree and compile with the firmware, not be installed as external packages.
 
 The overlay is based on upstream Tactility commit `d74f66b122ae5fb00aca39dbcc0127c4f9025afb`. It has not yet been compiled against the Guition-specific source revision or flashed to hardware. Do not set `launcherAppId=tactility.pocketlauncher` until that validation passes; retain the stock launcher as recovery.
 
 
 ### Native firmware apps
 
-The `native-overlay/` directory now contains the first in-firmware app sources: Pocket Launcher, Calculator, and Unit Converter, plus an `InitApps.cpp` registration patch. They are C++ app manifests intended to compile as part of the Tactility firmware source tree. See [native overlay instructions](native-overlay/README.md) for the integration map and hardware-dependent items still awaiting the exact Guition source revision.
+The `native-overlay-0.7.0/` directory now contains 0.7.0-targeted in-firmware sources for Pocket Launcher, Calculator, and Unit Converter. The integration script registers them in `Tactility.cpp`; no `InitApps.cpp` exists in this source version. They are C++ app manifests intended to compile as part of the Tactility firmware source tree. See [native overlay instructions](native-overlay/README.md) for the integration map and hardware-dependent items still awaiting the exact Guition source revision.
 
 
 ## Integration status and acceptance checklist
