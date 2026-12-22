@@ -3,6 +3,7 @@
 #include <Tactility/app/App.h>
 #include <Tactility/app/AppContext.h>
 #include <Tactility/app/AppManifest.h>
+#include <Tactility/lvgl/Toolbar.h>
 #include <Tactility/app/imageviewer/ImageViewer.h>
 #include <Tactility/file/File.h>
 #include <lvgl.h>
@@ -95,10 +96,11 @@ class PocketGalleryApp final : public App {
         if (root == nullptr) return;
         lv_obj_clean(root);
 
-        auto* heading = lv_label_create(root);
-        lv_label_set_text(heading, currentPath.c_str());
-        lv_obj_set_width(heading, LV_PCT(100));
-        lv_label_set_long_mode(heading, LV_LABEL_LONG_DOT);
+        tt::lvgl::toolbar_create(root, "Galeria");
+        auto* pathLabel = lv_label_create(root);
+        lv_label_set_text(pathLabel, currentPath.c_str());
+        lv_obj_set_width(pathLabel, LV_PCT(100));
+        lv_label_set_long_mode(pathLabel, LV_LABEL_LONG_DOT);
 
         if (currentPath != "/sdcard") {
             auto* back = lv_btn_create(root);
