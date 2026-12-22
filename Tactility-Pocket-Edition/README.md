@@ -76,3 +76,8 @@ Pocket edition should configure the timezone to `America/Sao_Paulo` and use
 Brazilian NTP servers (`pool.ntp.br`, `a.ntp.br`, `b.ntp.br`) only if the
 target Tactility revision exposes configurable server settings. Do not create
 a competing SNTP client if the system service already owns time synchronization.
+
+
+## Launcher integration research
+
+See [`launcher-integration.md`](launcher-integration.md) for the verified application-layer integration approach. It documents how to register a Metro launcher, select it through `launcherAppId`, retain the stock launcher for recovery, and reuse the native system statusbar (including its battery indicator). This is an architecture note, not a compiled launcher implementation.
