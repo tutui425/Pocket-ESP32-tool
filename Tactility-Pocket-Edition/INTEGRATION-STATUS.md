@@ -22,7 +22,7 @@ A fonte fornecida é Tactility 0.7.0 e possui perfil para Guition JC3248W535C. O
 |---|---|---|
 | Pocket Launcher 0.7.0 | Fonte C++ adicionada; remove manifests nulos antes de ordenar; registra via overlay | Compilar, abrir no display e testar navegação/toque |
 | Descoberta de apps | Enumera `getAppManifests()` em `onShow()`; apps externos registrados no boot aparecem e a lista atualiza ao retornar ao launcher após App Hub; sem listener live | Testar instalação/remoção e validar o ciclo de vida no hardware |
-| Calculadora | Removida da Pocket Edition; usar a calculadora nativa do Tactility | Confirmar que a calculadora nativa aparece no launcher |
+| Calculadora | Removida da Pocket Edition, conforme solicitado; a fonte Tactility 0.7.0 fornecida não contém um app Calculator registrado, então a calculadora disponível no dispositivo precisa ser confirmada no firmware final | Confirmar que a calculadora nativa aparece no launcher |
 | Conversor | Fonte 0.7.0 revisada; valida entrada vazia/malformada e valores não finitos; comprimento, massa e temperatura; toolbar nativa com botão fechar adicionada | Recompilar e testar conversões, limites numéricos e retorno ao app anterior |
 | Notes / Files | Apps nativos presentes na fonte 0.7.0 | Confirmar no build Guition |
 | Image Viewer | App nativo presente na fonte 0.7.0 | Confirmar argumentos de abertura e paths |
@@ -94,7 +94,7 @@ O primeiro teste na Guition revelou que Calculadora, Conversor e Galeria não ap
 
 ## Correções da revisão de dezembro — bateria, home, bloqueio e galeria
 
-- Calculadora própria removida do overlay; usar o app nativo do Tactility.
+- Calculadora própria removida do overlay conforme solicitado. Observação: o ZIP de fonte Tactility 0.7.0 analisado não contém um app Calculator nativo registrado; validar a calculadora existente no firmware/dispositivo antes de considerar essa função coberta.
 - Galeria inicia em `/sdcard/pic`; navegação de pastas permanece relativa a esse diretório.
 - Novo overlay de hardware em `native-overlay-0.7.0/Devices/guition-jc3248w535c/` registra um `PowerDevice` que lê GPIO5 / ADC1_CH4, aplica o divisor aproximado 1,33 e usa calibração ADC do ESP-IDF quando disponível.
 - O indicador de bateria da statusbar e o app nativo `Power` consomem o mesmo HAL. A placa não fornece, por esse circuito, corrente nem sinal de carregamento; esses campos permanecem indisponíveis em vez de inventados.
