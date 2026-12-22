@@ -14,13 +14,19 @@
 namespace tt::app::pocketlauncher {
 
 namespace {
-std::vector<std::shared_ptr<AppManifest>> visibleManifests;
+struct TileContext {
+    std::shared_ptr<AppManifest> manifest;
+};
 
 void onAppPressed(lv_event_t* event) {
-    const auto* manifest = static_cast<const AppManifest*>(lv_event_get_user_data(event));
-    if (manifest != nullptr && !manifest->appId.empty()) {
-        start(manifest->appId);
+    const auto* context = static_cast<const TileContext*>(lv_event_get_user_data(event));
+    if (context != nullptr && context->manifest && !context->manifest->appId.empty()) {
+        start(context->manifest->appId);
     }
+}
+
+void onTileDeleted(lv_event_t* event) {
+    delete static_cast<TileContext*>(lv_event_get_user_data(event));
 }
 
 void addTile(lv_obj_t* parent, const std::shared_ptr<AppManifest>& manifest) {
@@ -28,7 +34,9 @@ void addTile(lv_obj_t* parent, const std::shared_ptr<AppManifest>& manifest) {
     lv_obj_set_size(tile, 136, 76);
     lv_obj_set_style_radius(tile, 2, LV_STATE_DEFAULT);
     lv_obj_set_style_bg_color(tile, lv_color_hex(0x0078D7), LV_STATE_DEFAULT);
-    lv_obj_add_event_cb(tile, onAppPressed, LV_EVENT_SHORT_CLICKED, manifest.get());
+    auto* context = new TileContext{manifest};
+    lv_obj_add_event_cb(tile, onTileDeleted, LV_EVENT_DELETE, context);
+    lv_obj_add_event_cb(tile, onAppPressed, LV_EVENT_SHORT_CLICKED, context);
 
     auto* label = lv_label_create(tile);
     lv_label_set_text(label, manifest->appName.c_str());
@@ -60,12 +68,12 @@ public:
         lv_obj_set_style_pad_row(grid, 8, LV_STATE_DEFAULT);
         lv_obj_set_style_pad_column(grid, 8, LV_STATE_DEFAULT);
 
-        visibleManifests = getAppManifests();
-        visibleManifests.erase(
-            std::remove(visibleManifests.begin(), visibleManifests.end(), nullptr),
-            visibleManifests.end());
-        std::ranges::sort(visibleManifests, SortAppManifestByName);
-        for (const auto& manifest : visibleManifests) {
+        auto manifests = getAppManifests();
+        manifests.erase(
+            std::remove(manifests.begin(), manifests.end(), nullptr),
+            manifests.end());
+        std::ranges::sort(manifests, SortAppManifestByName);
+        for (const auto& manifest : manifests) {
             if (manifest->appId == "PocketLauncher") continue;
             const bool validCategory =
                 manifest->appCategory == Category::User ||
