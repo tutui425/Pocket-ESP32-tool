@@ -27,7 +27,7 @@ A fonte fornecida é Tactility 0.7.0 e possui perfil para Guition JC3248W535C. O
 | Notes / Files | Apps nativos presentes na fonte 0.7.0 | Confirmar no build Guition |
 | Image Viewer | App nativo presente na fonte 0.7.0 | Confirmar argumentos de abertura e paths |
 | System Info | App nativo presente na fonte 0.7.0 | Confirmar métricas no build Guition |
-| App Hub | App nativo e registro de apps externos identificados | Testar instalação/remoção; atualmente descoberta pelo launcher ocorre no próximo start |
+| App Hub | App nativo e registro de apps externos identificados | Testar instalação/remoção; a lista é atualizada quando o launcher reaparece após o App Hub |
 | Galeria dedicada | Navegador 0.7.0 revisado: lista pastas e JPG/JPEG/PNG/BMP no `/sdcard`, mantém contexto de callback até LVGL destruir o botão, lista rolável e abre Image Viewer nativo | Compilar e testar navegação/paths/formatos; depois acrescentar miniaturas, zoom e filtros |
 | Player MP3/WAV | I2S TX existe na plataforma; fonte 0.7.0 não inclui pipeline MP3/codec confirmado para esta placa | Confirmar codec/amplificador, clocking, decoder e alocação DMA antes de implementar playback |
 | WebRadio | Planejado, sem fonte 0.7.0 | Reutilizar pipeline de áudio, STA, URLs/favoritos e exclusividade de saída |
@@ -51,7 +51,7 @@ A fonte fornecida é Tactility 0.7.0 e possui perfil para Guition JC3248W535C. O
 
 O registro de apps internos fica em `Tactility/Source/Tactility.cpp`. Apps instalados são procurados em diretórios `/app` de filesystems montados durante o boot. O overlay 0.7.0 adiciona o Pocket Launcher nesse registro e usa `getAppManifests()` para construir a grade. Isso permite mostrar os apps que já foram registrados no momento em que o launcher inicia; não equivale a listener de instalação em tempo real.
 
-O script `native-overlay-0.7.0/apply-overlay.sh` valida todas as fontes e âncoras antes de escrever, prepara as alterações e tenta restaurar os arquivos originais em caso de falha durante a aplicação. Ele não altera arquivos do perfil Guition nem drivers. A revisão de código corrigiu o contexto de callbacks da Galeria, manteve a lista rolável, adicionou validação numérica ao Conversor e protegeu a ordenação do Launcher contra manifests nulos. Essas correções ainda precisam passar por compilação ESP-IDF e teste físico.
+O script `native-overlay-0.7.0/apply-overlay.sh` valida todas as fontes e âncoras antes de escrever, prepara as alterações e tenta restaurar os arquivos originais em caso de falha durante a aplicação. Ele não altera arquivos do perfil Guition nem drivers. A revisão de código corrigiu o contexto de callbacks da Galeria, manteve a lista rolável, adicionou validação numérica ao Conversor e protegeu a ordenação do Launcher contra manifests nulos, isolou a propriedade dos manifests nos tiles e corrigiu o staging do script para evitar falhas de rename entre sistemas de arquivos. Essas correções ainda precisam passar por compilação ESP-IDF e teste físico.
 
 ## Sequência de integração
 
