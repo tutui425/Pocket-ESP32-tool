@@ -3,6 +3,7 @@
 #include <Tactility/app/App.h>
 #include <Tactility/app/AppContext.h>
 #include <Tactility/app/AppManifest.h>
+#include <Tactility/lvgl/Toolbar.h>
 #include <lvgl.h>
 
 #include <cmath>
@@ -55,8 +56,7 @@ public:
         lv_obj_set_style_pad_all(parent, 12, LV_STATE_DEFAULT);
         lv_obj_set_style_pad_row(parent, 12, LV_STATE_DEFAULT);
 
-        auto* title = lv_label_create(parent);
-        lv_label_set_text(title, "Conversor de unidades");
+        tt::lvgl::toolbar_create(parent, "Conversor");
 
         input = lv_textarea_create(parent);
         lv_obj_set_width(input, LV_PCT(100));
