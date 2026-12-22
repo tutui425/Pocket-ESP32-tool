@@ -106,6 +106,11 @@ private:
         // Hardware divider: R26=33k (top), R27=100k (bottom).
         result = (static_cast<uint32_t>(adcMv) * DIVIDER_NUMERATOR + DIVIDER_DENOMINATOR / 2)
             / DIVIDER_DENOMINATOR;
+
+        // Keep the ADC pin voltage separate from the divider-adjusted battery
+        // voltage so hardware calibration can be performed without guessing.
+        LOGGER.debug("GPIO5 ADC raw={}, pin={} mV, divider={} mV",
+            raw, adcMv, result);
         return true;
     }
 
