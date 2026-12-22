@@ -55,7 +55,13 @@ declare the board's ADC/battery-sense device and let the existing service do
 the status icon; do not write a second polling task or patch the statusbar
 service unless the target firmware revision demonstrably lacks this feature.
 
-No Guition battery-sense DTS overlay is currently committed: the values above are hardware notes only, not a device-tree fragment. Do not create or apply a node until the exact Guition profile and ADC binding from the matching source revision are inspected.
+See `guition-battery-sense-overlay.dts` for a proposed reference fragment only:
+- ADC1 channel 4 / GPIO5
+- attenuation 12 dB (verify against the ADC driver and board profile)
+- multiplier 1330 (1.330)
+- 3300 mV effective reference is provisional and must be calibrated.
+
+This fragment is not validated for the Guition source revision. Merge it only after confirming the existing ADC controller node, binding, GPIO ownership and exact board profile. Do not paste it blindly or create duplicate ADC nodes.
 
 Important: the currently inspected upstream Tactility main branch has the
 generic battery-sense/statusbar infrastructure, but its tree did not expose
