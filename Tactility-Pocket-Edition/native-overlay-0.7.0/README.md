@@ -16,13 +16,15 @@ The launcher enumerates `getAppManifests()`, filters hidden apps, and launches s
 bash /path/to/native-overlay-0.7.0/apply-overlay.sh /path/to/Tactility-0.7.0
 ```
 
-The script validates every source file and patch anchor before writing. It stages the changes in a temporary directory on the target filesystem (so atomic renames do not fail across mount points) and restores the original files if an application step fails. It refuses to proceed if expected 0.7.0 source anchors are absent, ambiguous, or already modified. It does not change device profiles, DTS files, display/touch drivers, panel initialization, partition tables, or the stock launcher manifest. The custom launcher is registered; boot selection and lock-screen startup are configured separately. Keep the stock launcher as recovery until build and board testing are complete.
+The script validates every source file and patch anchor before writing. It stages the changes in a temporary directory on the target filesystem (so atomic renames do not fail across mount points) and restores the original files if an application step fails. It refuses to proceed if expected 0.7.0 source anchors are absent, ambiguous, or already modified. It does not change device profiles, DTS files, display/touch drivers, panel initialization, partition tables, or the stock launcher manifest. The hardware overlay adds a Guition `PowerDevice` for GPIO5/ADC1_CH4, adds it to the board HAL configuration, and selects Pocket Launcher after first-run setup. The stock launcher remains the fallback. The lock screen currently provides clock/date and a tap-to-unlock UI; PIN authentication is not included yet.
 
 ## Validation status
 
 - Source layout, app lifecycle, manifest fields, registration points, and app-list filtering inspected against the supplied Tactility 0.7.0 ZIP.
 - Launcher implementation aligned with the 0.7.0 `App`/`AppManifest` API; null manifests are removed before sorting, and each tile retains its manifest with an LVGL-delete-managed context.
 - Gallery entry callbacks own their path context until LVGL deletes the corresponding button; the file list remains scrollable and opens at `/sdcard/pic`.
+- The native Tactility Calculator is used; the duplicate Pocket Calculator is removed from this overlay.
+- Battery metrics are provided through the board `PowerDevice`; native statusbar and native Power app consume the same metrics. Charge current and charging state are not available from the GPIO5 voltage divider.
 - Converter rejects empty, malformed, and non-finite input.
 - Overlay script validates/stages all modifications and rolls back on write failure.
 - NTP/timezone edits change defaults only; previously persisted timezone preferences can override those defaults.
@@ -32,4 +34,4 @@ The script validates every source file and patch anchor before writing. It stage
 
 ## Protected hardware boundary
 
-Do not modify the Guition AXS15231B display/touch drivers, QSPI transport, panel initialization, board startup, or device-tree hardware description. Do not enable partial updates or hardware rotation. Metro visuals must remain in the app/UI layer.
+Do not modify the Guition AXS15231B display/touch drivers, QSPI transport, panel initialization, or device-tree hardware description. The only board-profile changes are registering the ADC-based PowerDevice and adding its component dependencies. Do not enable partial updates or hardware rotation. Metro visuals must remain in the app/UI layer.
