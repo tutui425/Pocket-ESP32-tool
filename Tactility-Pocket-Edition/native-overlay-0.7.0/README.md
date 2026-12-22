@@ -16,12 +16,12 @@ The launcher enumerates `getAppManifests()`, filters hidden apps, and launches s
 bash /path/to/native-overlay-0.7.0/apply-overlay.sh /path/to/Tactility-0.7.0
 ```
 
-The script validates every source file and patch anchor before writing. It stages the changes and restores the original files if an application step fails. It refuses to proceed if expected 0.7.0 source anchors are absent, ambiguous, or already modified. It does not change device profiles, DTS files, display/touch drivers, panel initialization, partition tables, or the stock launcher manifest. The custom launcher is registered but is **not** selected as the boot launcher automatically; keep the stock launcher as recovery until build and board testing are complete.
+The script validates every source file and patch anchor before writing. It stages the changes in a temporary directory on the target filesystem (so atomic renames do not fail across mount points) and restores the original files if an application step fails. It refuses to proceed if expected 0.7.0 source anchors are absent, ambiguous, or already modified. It does not change device profiles, DTS files, display/touch drivers, panel initialization, partition tables, or the stock launcher manifest. The custom launcher is registered but is **not** selected as the boot launcher automatically; keep the stock launcher as recovery until build and board testing are complete.
 
 ## Validation status
 
 - Source layout, app lifecycle, manifest fields, registration points, and app-list filtering inspected against the supplied Tactility 0.7.0 ZIP.
-- Launcher implementation aligned with the 0.7.0 `App`/`AppManifest` API; null manifests are removed before sorting.
+- Launcher implementation aligned with the 0.7.0 `App`/`AppManifest` API; null manifests are removed before sorting, and each tile retains its manifest with an LVGL-delete-managed context.
 - Gallery entry callbacks own their path context until LVGL deletes the corresponding button; the file list remains scrollable.
 - Converter rejects empty, malformed, and non-finite input.
 - Overlay script validates/stages all modifications and rolls back on write failure.
