@@ -102,8 +102,12 @@ class PocketLauncherApp final : public App {
         if (std::find(currentPattern.begin(), currentPattern.end(), index) != currentPattern.end()) return;
         currentPattern.push_back(index);
         lv_obj_set_style_bg_color(dots[index], lv_color_hex(0x35B8FF), LV_STATE_DEFAULT);
-        lv_point_t point{};
-        lv_obj_get_center(dots[index], &point);
+        lv_area_t dotArea{};
+        lv_obj_get_coords(dots[index], &dotArea);
+        lv_point_t point{
+            static_cast<lv_coord_t>((dotArea.x1 + dotArea.x2) / 2),
+            static_cast<lv_coord_t>((dotArea.y1 + dotArea.y2) / 2)
+        };
         lv_area_t area{};
         lv_obj_get_coords(patternArea, &area);
         linePoints[currentPattern.size() - 1] = {
