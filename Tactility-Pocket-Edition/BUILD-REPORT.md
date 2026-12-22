@@ -1,56 +1,76 @@
 # Relatório de build — Pocket Edition 0.7.0
 
-Data da auditoria: 22/12/2026. Branch autorizada: `tactility-pocket-edition`.
+Data da execução: 22/12/2026. Branch: `tactility-pocket-edition`.
 
-## Resultado
+## Resultado observado
 
-Build limpo aprovado na árvore `/tmp/Tactility-Pocket-Verify-0.7.0`, depois de selecionar `guition-jc3248w535c` com `python device.py guition-jc3248w535c`:
+Build realizado em uma cópia limpa da fonte Tactility 0.7.0:
 
 ```text
+Perfil: guition-jc3248w535c
 ESP-IDF: 5.5.2
-Tactility: v0.7.0
 Target: esp32s3
 Flash: 16 MB
 PSRAM: OPI 8 MB
+Apps próprios: Pocket Launcher, Pocket Converter e Pocket Gallery
+Pocket Calculator: não registrado; removido intencionalmente
 BUILD_EXIT=0
 ```
 
-A compilação percorreu 1960 etapas, compilou os quatro aplicativos nativos, fez o link de `Tactility.elf` e gerou `firmware.bin`. A partição de aplicação ficou com 33% livres.
+Comandos executados:
 
-## Correções aplicadas
+```bash
+python device.py guition-jc3248w535c
+rm -rf build
+idf.py reconfigure
+idf.py build
+```
 
-- `PocketLauncher.cpp`: includes públicos da versão 0.7.0 para `lvgl_module.h` e `lvgl_fonts.h`.
-- `PocketCalculator.cpp`: include público da versão 0.7.0 para `lvgl_module.h`.
-- Registro nativo dos quatro manifests via `getAppManifests()`/`start()` conforme as APIs disponíveis.
-- NTP nativo em `pool.ntp.br` e timezone padrão `America/Sao_Paulo` com offset fixo `"<-03>3"`.
-- Dependência EPDiy: URL oficial `https://github.com/vroland/epdiy.git`, referência `2.1.0`, commit `3e678e90fb2312b26d3760022af1643c58f750e1`.
-- Remoção da regra CMake `AlwaysRun`, que apagava `devicetree.c` enquanto o Ninja ainda o compilava em paralelo.
+O build limpo chegou ao link de `Tactility.elf` e gerou `Tactility.bin`. O tamanho do firmware foi `0x2b11d0` bytes; a partição de aplicação manteve 33% livres.
 
-## Testes
+## Correção encontrada durante esta execução
 
-- Aplicação do overlay em cópia limpa: passou.
-- Rollback com âncora duplicada: passou; hash do arquivo permaneceu inalterado.
-- Build da árvore aplicada pelo overlay: passou.
-- Verificação do ZIP: passou com `unzip -t`.
-- Arquivos protegidos de driver, DTS, pinagem, painel, touch, QSPI, reset/IRQ e buffers: não alterados pelo overlay.
-- Teste físico na placa Guition: **não realizado**. Não há declaração de funcionamento de tela, touch, SD, NTP, estabilidade ou ausência de crash em hardware.
+A primeira compilação parou em `Devices/guition-jc3248w535c/Source/devices/Power.cpp` porque `tt::Logger` não é tipo literal na Tactility 0.7.0 e havia sido declarado como `constexpr`. A correção efetivamente compilada foi:
 
-## Artefatos
+```cpp
+static const auto LOGGER = tt::Logger("GuitionPower");
+```
 
-Os arquivos estão no diretório `release/`. Os SHA256 completos estão em `release/SHA256SUMS`.
+Após essa correção, o build incremental terminou com `BUILD_EXIT=0`.
 
-| Arquivo | SHA256 |
-|---|---|
-| `firmware.bin` | `b49300c0dd49b02810b1b88c15643bcdc4af968671e768ec7395e1517c85b192` |
-| `bootloader.bin` | `3889ba6e1b742c43c3803855858e7f4f9f4112a2ddd15e9fe2e4b7e57818e4a6` |
-| `partition-table.bin` | `1ba55b771354608526f866952ad9dbc2e17e5dc31014490667a96c4b0faeb70f` |
-| `system.bin` | `ac14ffa9c3c9fcfed6dd808d268e695332f108ed2688c85f34f63c2fecb9356d` |
-| `data.bin` | `a89484c1d2310d7f3de062315c9bb3961b11b2191f9257c9f441b3d775444081` |
-| `Tactility.elf` | `b55f00b4953455fa67db20f81c683b520f38c02af6d9cc0ffe3e1bbf5b39e1e0` |
-| `flash_args` | `8c12ba767b842b4273fc1692171e33642b7720a49c46866daea8859902054084` |
+## Integrações verificadas
 
-Logs locais preservados durante a auditoria: `/tmp/pocket-build-overlay-verify2.log`, `/tmp/pocket-reconfigure-verify2.log`, `/tmp/pocket-overlay-verify.log` e `/tmp/pocket-overlay-rollback.log`.
+- Pocket Launcher, Pocket Converter e Pocket Gallery registrados no `Tactility.cpp`.
+- Não há namespace nem registro `pocketcalculator` no overlay 0.7.0.
+- Galeria inicia em `/sdcard/pic`, navega subpastas e usa o Image Viewer nativo.
+- `PowerDevice` no perfil Guition usando GPIO5 / ADC1_CH4.
+- Divisor nominal 1,33.
+- Calibração ADC do ESP-IDF quando disponível.
+- Métricas fornecidas: `BatteryVoltage` e `ChargeLevel`.
+- Dependências do perfil: `esp_adc` e `EstimatedPower`.
+- Launcher stock preservado como fallback; após `setup::isCompleted()`, o Pocket Launcher é selecionado quando não há override explícito.
+- Tela visual de bloqueio permanece sem autenticação por PIN; não é um bloqueio seguro.
+- NTP nativo: `pool.ntp.br`.
+- Timezone padrão: `America/Sao_Paulo`, offset fixo `"<-03>3"`.
+- EPDiy: repositório oficial `https://github.com/vroland/epdiy.git`, referência 2.1.0, commit `3e678e90fb2312b26d3760022af1643c58f750e1`.
+- Regra CMake `AlwaysRun` removida para evitar corrida que apagava `devicetree.c` durante builds paralelos.
 
-## Pendências
+## Proteções de hardware
 
-A gravação deve ser feita somente após preservar o firmware original. Na primeira inicialização, manter o launcher stock como recuperação e validar manualmente display, toque, montagem do `/sdcard`, abertura da Galeria/Image Viewer, calculadora, conversor, sincronização NTP e estabilidade. A bateria em GPIO5 permanece uma integração futura e não foi introduzida nos drivers protegidos.
+A comparação com a fonte limpa confirmou que o overlay não altera o driver AXS15231B, touchscreen, transporte QSPI, inicialização de display/painel, DTS, pinagem, reset/IRQ, buffers ou partial updates. As únicas alterações de perfil são a inclusão do `PowerDevice`, suas dependências e a lógica de seleção do launcher após o setup.
+
+## Artefatos e logs
+
+Os artefatos finais estão em `release/`, com hashes em `release/SHA256SUMS`, pacote ZIP e `Merged.bin`.
+
+Logs desta execução:
+
+- `/tmp/pocket-final-overlay.log`
+- `/tmp/pocket-final-device.log`
+- `/tmp/pocket-final-reconfigure.log`
+- `/tmp/pocket-final-build.log` — primeira tentativa, falhou pela declaração `constexpr` do Logger.
+- `/tmp/pocket-final-build-retry.log` — build após a correção, `BUILD_EXIT=0`.
+
+## Limitações
+
+O teste físico na placa não foi realizado. Não há declaração de funcionamento físico, precisão da bateria, comportamento do touch, SD, NTP, ausência de crash ou segurança da tela de bloqueio. Preserve o firmware original antes de gravar e mantenha o launcher stock como recuperação.

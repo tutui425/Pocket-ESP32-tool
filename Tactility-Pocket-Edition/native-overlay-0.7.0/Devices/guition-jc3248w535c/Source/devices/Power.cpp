@@ -9,7 +9,7 @@
 using tt::hal::power::PowerDevice;
 
 namespace {
-constexpr auto LOGGER = tt::Logger("GuitionPower");
+static const auto LOGGER = tt::Logger("GuitionPower");
 constexpr adc_unit_t ADC_UNIT = ADC_UNIT_1;
 constexpr adc_channel_t ADC_CHANNEL = ADC_CHANNEL_4; // ESP32-S3 GPIO5
 constexpr adc_atten_t ADC_ATTEN = ADC_ATTEN_DB_12;
