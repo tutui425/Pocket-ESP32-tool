@@ -61,9 +61,12 @@ public:
         lv_obj_set_style_pad_column(grid, 8, LV_STATE_DEFAULT);
 
         visibleManifests = getAppManifests();
+        visibleManifests.erase(
+            std::remove(visibleManifests.begin(), visibleManifests.end(), nullptr),
+            visibleManifests.end());
         std::ranges::sort(visibleManifests, SortAppManifestByName);
         for (const auto& manifest : visibleManifests) {
-            if (!manifest || manifest->appId == "PocketLauncher") continue;
+            if (manifest->appId == "PocketLauncher") continue;
             const bool validCategory =
                 manifest->appCategory == Category::User ||
                 manifest->appCategory == Category::System;
