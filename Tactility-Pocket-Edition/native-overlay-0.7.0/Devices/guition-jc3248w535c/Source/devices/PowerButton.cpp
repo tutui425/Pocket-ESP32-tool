@@ -32,6 +32,18 @@ void restartDevice(lv_event_t*) {
     esp_restart();
 }
 
+void enterLightSleep(lv_event_t*) {
+    // Do not arm a low-level wake source while the key is still held.
+    while (gpio_get_level(POWER_KEY_GPIO) == 0) {
+        vTaskDelay(POLL_TICKS);
+    }
+    esp_sleep_enable_ext0_wakeup(POWER_KEY_GPIO, 0);
+    // Light sleep preserves RAM and resumes this callback after GPIO6 wakes it.
+    esp_light_sleep_start();
+    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+}
+
+
 void closePowerMenu(lv_event_t* event) {
     lv_obj_t* menu = static_cast<lv_obj_t*>(lv_event_get_user_data(event));
     if (menu != nullptr) lv_obj_delete(menu);
@@ -71,6 +83,13 @@ void showPowerMenu(void*) {
     lv_label_set_text(sleep_label, "Desligar / Deep Sleep");
     lv_obj_center(sleep_label);
     lv_obj_add_event_cb(sleep, enterDeepSleep, LV_EVENT_CLICKED, nullptr);
+
+    lv_obj_t* lightSleep = lv_button_create(menu);
+    lv_obj_set_width(lightSleep, LV_PCT(100));
+    lv_obj_t* lightSleepLabel = lv_label_create(lightSleep);
+    lv_label_set_text(lightSleepLabel, "Suspender (Light Sleep)");
+    lv_obj_center(lightSleepLabel);
+    lv_obj_add_event_cb(lightSleep, enterLightSleep, LV_EVENT_CLICKED, nullptr);
 
     lv_obj_t* cancel = lv_button_create(menu);
     lv_obj_set_width(cancel, LV_PCT(100));
