@@ -20,15 +20,15 @@ A fonte fornecida é Tactility 0.7.0 e possui perfil para Guition JC3248W535C. O
 
 | Componente | Estado atual | Próximo critério de aceite |
 |---|---|---|
-| Pocket Launcher 0.7.0 | Fonte C++ adicionada e registro integrado via script | Compilar, abrir no display e testar navegação/toque |
-| Descoberta de apps | Enumera `getAppManifests()` a cada exibição; inclui apps externos registrados durante boot e reflete install/uninstall ao retornar do App Hub | Testar apps internos/externos e implementar atualização live após install/uninstall |
-| Calculadora | Fonte inicial 0.7.0 adicionada e registrada pelo overlay; operações básicas +, −, ×, ÷, decimal e limpar | Revisar UX/estados, compilar e testar operações/teclado/toque |
-| Conversor | Fonte inicial 0.7.0 adicionada e registrada; comprimento, massa e temperatura | Validar entrada/precisão, compilar e testar cada conversão |
+| Pocket Launcher 0.7.0 | Fonte C++ adicionada; remove manifests nulos antes de ordenar; registra via overlay | Compilar, abrir no display e testar navegação/toque |
+| Descoberta de apps | Enumera `getAppManifests()` em `onShow()`; apps externos registrados no boot aparecem e a lista atualiza ao retornar ao launcher após App Hub; sem listener live | Testar instalação/remoção e validar o ciclo de vida no hardware |
+| Calculadora | Fonte inicial 0.7.0 adicionada e registrada pelo overlay; operações básicas +, −, ×, ÷, decimal e limpar | Compilar e testar operações, divisão por zero, teclado e toque |
+| Conversor | Fonte 0.7.0 revisada; valida entrada vazia/malformada e valores não finitos; comprimento, massa e temperatura | Compilar e testar cada conversão e limites numéricos |
 | Notes / Files | Apps nativos presentes na fonte 0.7.0 | Confirmar no build Guition |
 | Image Viewer | App nativo presente na fonte 0.7.0 | Confirmar argumentos de abertura e paths |
 | System Info | App nativo presente na fonte 0.7.0 | Confirmar métricas no build Guition |
 | App Hub | App nativo e registro de apps externos identificados | Testar instalação/remoção; atualmente descoberta pelo launcher ocorre no próximo start |
-| Galeria dedicada | Navegador inicial 0.7.0 adicionado: lista pastas e JPG/JPEG/PNG/BMP no `/sdcard` e abre o Image Viewer nativo | Compilar, testar navegação/paths/formatos; depois acrescentar miniaturas, zoom e filtros |
+| Galeria dedicada | Navegador 0.7.0 revisado: lista pastas e JPG/JPEG/PNG/BMP no `/sdcard`, mantém contexto de callback até LVGL destruir o botão, lista rolável e abre Image Viewer nativo | Compilar e testar navegação/paths/formatos; depois acrescentar miniaturas, zoom e filtros |
 | Player MP3/WAV | I2S TX existe na plataforma; fonte 0.7.0 não inclui pipeline MP3/codec confirmado para esta placa | Confirmar codec/amplificador, clocking, decoder e alocação DMA antes de implementar playback |
 | WebRadio | Planejado, sem fonte 0.7.0 | Reutilizar pipeline de áudio, STA, URLs/favoritos e exclusividade de saída |
 | Bateria/statusbar | Statusbar 0.7.0 usa `hal::power::PowerDevice`; fonte Guition não declara ADC/battery-sense para GPIO5 | Encontrar API ADC compatível e ownership do GPIO5; integrar HAL sem editar drivers protegidos e calibrar com multímetro |
@@ -51,19 +51,18 @@ A fonte fornecida é Tactility 0.7.0 e possui perfil para Guition JC3248W535C. O
 
 O registro de apps internos fica em `Tactility/Source/Tactility.cpp`. Apps instalados são procurados em diretórios `/app` de filesystems montados durante o boot. O overlay 0.7.0 adiciona o Pocket Launcher nesse registro e usa `getAppManifests()` para construir a grade. Isso permite mostrar os apps que já foram registrados no momento em que o launcher inicia; não equivale a listener de instalação em tempo real.
 
-O script `native-overlay-0.7.0/apply-overlay.sh` valida os pontos de inserção antes de alterar a fonte. Ele não altera arquivos do perfil Guition nem drivers.
+O script `native-overlay-0.7.0/apply-overlay.sh` valida todas as fontes e âncoras antes de escrever, prepara as alterações e tenta restaurar os arquivos originais em caso de falha durante a aplicação. Ele não altera arquivos do perfil Guition nem drivers. A revisão de código corrigiu o contexto de callbacks da Galeria, manteve a lista rolável, adicionou validação numérica ao Conversor e protegeu a ordenação do Launcher contra manifests nulos. Essas correções ainda precisam passar por compilação ESP-IDF e teste físico.
 
 ## Sequência de integração
 
-1. Validar o script em cópia limpa da fonte 0.7.0.
-2. Compilar o perfil Guition e corrigir eventuais incompatibilidades somente na camada de apps.
-3. Testar o Pocket Launcher e manter o launcher stock como recuperação.
-4. Portar calculadora e conversor para a API 0.7.0.
-5. Testar App Hub e implementar atualização da lista de apps após install/uninstall.
-6. Integrar configuração NTP/timezone, bateria e PIN usando serviços/APIs existentes.
-7. Implementar galeria e áudio após confirmar APIs de filesystem, codecs e I2S.
-8. Adicionar personalização Metro persistente.
-9. Fazer teste físico completo e publicar logs antes de marcar qualquer versão como estável.
+1. Aplicar o overlay em uma cópia limpa da fonte 0.7.0 e verificar rollback em caso de âncora inválida.
+2. Compilar o perfil Guition com ESP-IDF e corrigir incompatibilidades somente na camada de apps.
+3. Testar Pocket Launcher, Calculadora, Conversor e Galeria; manter o launcher stock como recuperação.
+4. Testar App Hub, install/uninstall e atualização da lista ao retornar ao launcher.
+5. Integrar bateria e PIN usando APIs/serviços compatíveis, sem tocar nos drivers protegidos.
+6. Implementar áudio após confirmar codecs, I2S e memória DMA disponíveis.
+7. Adicionar personalização Metro persistente.
+8. Fazer teste físico completo e publicar logs antes de marcar qualquer versão como estável.
 
 ## Critérios mínimos de release
 
