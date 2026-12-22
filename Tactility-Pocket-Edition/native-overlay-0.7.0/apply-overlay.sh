@@ -11,7 +11,6 @@ OVERLAY="$(cd "$(dirname "$0")" && pwd)/Tactility/Source/app"
 python3 - "$TARGET" "$OVERLAY" <<'PY'
 from pathlib import Path
 import os
-import shutil
 import sys
 import tempfile
 
@@ -93,7 +92,7 @@ for name, filename in apps.items():
 backups = {path: path.read_bytes() if path.exists() else None for path in writes}
 created_dirs = []
 try:
-    with tempfile.TemporaryDirectory(prefix="pocket-overlay-") as temp:
+    with tempfile.TemporaryDirectory(prefix=".pocket-overlay-", dir=target) as temp:
         staged = {}
         for index, (path, content) in enumerate(writes.items()):
             stage = Path(temp) / str(index)
